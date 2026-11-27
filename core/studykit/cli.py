@@ -119,6 +119,12 @@ def cmd_doctor(a, course):
         except StudyError:
             extras = []
     report = deps.doctor([e for e in extras if e])
+    try:   # inside a course: also whether the kit it records is still there (maintenance needs it)
+        target = find_course(a.course)
+        from . import scaffold
+        report["kit"] = scaffold.kit_report(target.config, target.root)
+    except StudyError:
+        pass
     out(report, a.json, deps.format_doctor)
     return 0 if report["ok"] else 1
 
@@ -590,6 +596,9 @@ def cmd_pdf(a, course):
         target = Path(a.out) if a.out else tmp_dir(None, "pages", Path(a.file).stem[:40])
         for path in pdf.render_pages(a.file, a.first, a.last, target, dpi=a.dpi):
             print(path)
+    elif a.action == "show":
+        target, m = _media_context(a)
+        out(pdf.open_pages(a.file, a.first, a.last, tmp_dir(target, "pages", Path(a.file).stem[:40]), m), True)
     elif a.action == "text":
         pages = pdf.extract_text(a.file, a.first, a.last)
         text = "".join(f"\n===== PDF page {n} (text layer: locate only, verify quotes on the image) =====\n{t}\n"
@@ -612,14 +621,27 @@ def cmd_subs(a, course):
         print(text)
 
 
+def _media_context(a):
+    """The course (if any) and its learner-facing strings; English outside a course."""
+    try:
+        target = find_course(a.course)
+        return target, Messages.for_course(target)
+    except StudyError:
+        return None, Messages()
+
+
 def cmd_audio(a, course):
     from . import audio
     script = str(Path(__file__).resolve().parents[1] / "study.py")
+    target, m = _media_context(a)
     if a.window:
-        backend = audio.play_in_window(script, a.file, a.start, a.end, a.speed)
+        result = audio.play_in_window(script, a.file, a.start, a.end, a.speed, loop=a.loop,
+                                      course=str(target.root) if target is not None else None,
+                                      folder=tmp_dir(target, "player"), m=m, prefer=a.prefer)
+        print(f"played with: {result['backend']}" + (f" ({result['page']})" if result.get("page") else ""))
     else:
-        backend = audio.play(a.file, a.start, a.end, a.speed, interactive=not a.no_controls)
-    print(f"played with: {backend}")
+        backend = audio.play(a.file, a.start, a.end, a.speed, interactive=not a.no_controls, loop=a.loop, m=m)
+        print(f"played with: {backend}")
 
 
 def cmd_scaffold(a, course):
@@ -640,6 +662,8 @@ def cmd_scaffold(a, course):
         out(scaffold.upgrade_tools(a.dest), True)
     elif a.action == "render":
         out(scaffold.render_adapter(a.dest), True)
+    elif a.action == "set-kit":
+        out(scaffold.set_kit(a.dest, a.kit), True)
     elif a.action == "set-language":
         out(scaffold.set_language(a.dest, a.language, a.locale, dry_run=a.dry_run), True)
 
@@ -827,6 +851,10 @@ def build_parser() -> argparse.ArgumentParser:
     x.add_argument("last", type=int)
     x.add_argument("--out")
     x.add_argument("--dpi", type=int, default=120)
+    x = add("show", "show pages to the learner in the browser (rendered images; else the PDF at that page)", g)
+    x.add_argument("file")
+    x.add_argument("first", type=int)
+    x.add_argument("last", type=int)
     x = add("text", "text layer of a page range, for locating only", g)
     x.add_argument("file")
     x.add_argument("first", type=int)
@@ -839,13 +867,18 @@ def build_parser() -> argparse.ArgumentParser:
     x.add_argument("--out")
     x.add_argument("--title")
 
-    g = group("audio", "terminal audio player")
+    g = group("audio", "audio player: a segment with visible controls (browser page or console)")
     x = add("play", "play a file or a segment", g)
     x.add_argument("file")
     x.add_argument("--start", type=float)
     x.add_argument("--end", type=float)
     x.add_argument("--speed", type=float, default=1.0)
-    x.add_argument("--window", action="store_true", help="open the player in its own console window")
+    x.add_argument("--loop", action="store_true", help="start again at the end of the segment")
+    x.add_argument("--window", action="store_true",
+                   help="open the player apart from the session: a local page in the browser (segment, visible "
+                        "controls), else a console window, else the system player")
+    x.add_argument("--prefer", choices=["browser", "console"], default="browser",
+                   help="with --window: the console player first (it needs the audio extra)")
     x.add_argument("--no-controls", action="store_true", help="play to the end without reading the keyboard")
 
     g = group("scaffold", "generate a course (run from the kit, not from a course)")
@@ -871,6 +904,9 @@ def build_parser() -> argparse.ArgumentParser:
     x.add_argument("--dest", required=True)
     x = add("render", "re-render a course's adapter files (skills, instructions) from the templates", g)
     x.add_argument("--dest", required=True)
+    x = add("set-kit", "record where the kit is now (it moved): course.yaml kit_root, skills re-rendered", g)
+    x.add_argument("--dest", required=True)
+    x.add_argument("--kit", required=True, help="the kit folder (the one holding core/study.py)")
     x = add("set-language", "change the language the learner studies in (never touches the log or the guide)", g)
     x.add_argument("--dest", required=True)
     x.add_argument("--language", required=True, help="BCP-47 tag, e.g. pt-BR")

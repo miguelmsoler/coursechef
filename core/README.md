@@ -14,9 +14,9 @@ Nothing in this folder knows which assistant will run the course.
 | `studykit/planner.py` | Deterministic session plan, the daily brief, unit closing |
 | `studykit/units.py` | Unit index: validation, merge that preserves verified data, page maps, drafts |
 | `studykit/inventory.py` | Classifies a material folder; guesses roles and material type |
-| `studykit/pdf.py` | Probe, page images, text layer (pypdf + pypdfium2) |
+| `studykit/pdf.py` | Probe, page images, text layer (pypdf + pypdfium2); pages shown in the browser |
 | `studykit/subs.py` | Subtitles to timestamped transcript |
-| `studykit/audio.py` | Terminal audio player with segments |
+| `studykit/audio.py` | Audio segments with visible controls: a local browser page, else the console player (miniaudio), else the system player |
 | `studykit/deps.py` | Extras, `doctor`, `setup`, the shared environment |
 | `studykit/maintenance.py` | Incident inbox and fix history |
 | `studykit/scaffold.py` | Course generation, `set-language`; template rendering; module and adapter loading |

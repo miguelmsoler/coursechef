@@ -139,6 +139,47 @@ def write_locale(course: Course, data: dict) -> None:
     atomic_write(course.locale_path, LOCALE_HEADER + dump_yaml(data))
 
 
+def course_kit(cfg: dict) -> Path:
+    """The kit a course records (`kit_root` in course.yaml) when that folder still holds a kit,
+    else the kit running this command."""
+    stored = cfg.get("kit_root")
+    if stored and is_kit(Path(stored)):
+        return Path(stored)
+    return kit_root()
+
+
+def is_kit(folder: Path) -> bool:
+    return (folder / "core" / "study.py").is_file() and (folder / "adapters").is_dir()
+
+
+def set_kit(dest: str | Path, kit: str | Path) -> dict:
+    """Record where the kit is now (it moved, or another copy is used): `kit_root` in course.yaml,
+    then the skills and instructions that name it are re-rendered. Touches nothing else."""
+    dest = Path(dest).resolve()
+    course = Course(dest)
+    if not course.config_path.exists():
+        raise StudyError(f"{dest} is not a course", 2)
+    course.checked_config()
+    folder = Path(kit).expanduser().resolve()
+    if not is_kit(folder):
+        raise StudyError(f"{folder} is not the kit (no core/study.py and adapters/ there)", 2)
+    raw = load_yaml(course.config_path) or {}
+    old = raw.get("kit_root")
+    raw["kit_root"] = folder.as_posix()
+    atomic_write(course.config_path, CONFIG_HEADER + dump_yaml(raw))
+    files = render_adapter(dest)["files"]
+    return {"dest": str(dest), "from": old, "to": folder.as_posix(), "files": ["course.yaml (kit_root)", *files]}
+
+
+def kit_report(cfg: dict, course_root: Path) -> dict:
+    """For `doctor` inside a course: is the recorded kit there? Only maintenance needs it."""
+    stored = cfg.get("kit_root")
+    found = bool(stored) and is_kit(Path(stored))
+    fix = (f'python "<the kit>/core/study.py" scaffold set-kit --dest "{course_root.as_posix()}" '
+           f'--kit "<the kit>"')
+    return {"path": stored, "found": found, "fix": None if found else fix}
+
+
 # --------------------------------------------------------------------------- templates
 
 def _language_line(tag: str | None) -> str:
@@ -207,7 +248,7 @@ def build_context(cfg: dict, modules: list[dict], m: Messages | None = None) -> 
         "modules_list": ", ".join(m["name"] for m in modules) or "none",
         "kit_version": kit_version(), "generated": str(today()),
         "tool": "python tools/study.py",
-        "kit_root": kit_root().as_posix(),
+        "kit_root": course_kit(cfg).as_posix(),
         "language_name": m.msg("meta.language_name"),
         "material_language": _language_line(course.get("material_language")),
         "target_language": _language_line(langs.get("target_language")),
@@ -295,6 +336,7 @@ def new_course(config_path: str, guide_path: str, index_path: str, dest: str | P
                          f"(use `scaffold upgrade-tools` or `scaffold render` to update parts of it)", 1)
     raw = load_yaml(config_path)
     cfg = normalize_config(raw)
+    cfg["kit_root"] = kit_root().as_posix()   # where maintenance finds the templates (`scaffold set-kit`)
     problems = validate_config(cfg)
     for extra in cfg.get("requires") or []:
         if extra not in EXTRAS:

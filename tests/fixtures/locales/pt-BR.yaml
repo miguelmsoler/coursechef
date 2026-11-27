@@ -117,6 +117,23 @@ messages:
   fixprompt.history_view: Visão legível do histórico, gerada; as outras sessões de manutenção a leem.
   fixprompt.others: As outras sessões de manutenção conhecidas e o que foi feito com cada uma de suas
     melhorias.
+  audio.help: "[Enter] pausar/continuar   r repetir   b voltar 5 s   n avançar 5 s   l loop sim/não   s mais devagar   f mais rápido   q sair"
+  audio.status: "velocidade x{speed}"
+  audio.paused: "(pausado)"
+  audio.looping: "(em loop)"
+  audio.page_title: "Áudio: {file}"
+  audio.segment: "Trecho: de {start} s a {end} s"
+  audio.press_play: "Aperte play (o triângulo abaixo) para começar: o navegador não inicia o som sozinho."
+  audio.segment_end: "Fim do trecho: aperte «Ouvir o trecho de novo» para repetir."
+  audio.button.play_pause: "Pausar / play"
+  audio.button.replay: "Ouvir o trecho de novo"
+  audio.button.back: "Voltar 5 s"
+  audio.button.forward: "Avançar 5 s"
+  audio.button.slower: "Mais devagar"
+  audio.button.faster: "Mais rápido"
+  audio.button.loop: "Repetir o trecho"
+  pdf.page_title: "{file}: páginas {first}-{last}"
+  pdf.page: "Página {page}"
 labels:
   terms:
     unit:

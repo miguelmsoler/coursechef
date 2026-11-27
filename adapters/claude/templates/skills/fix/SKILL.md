@@ -86,8 +86,11 @@ trigger phrases). `course.yaml` keeps the method with English reference labels.
      new one, rewriting it is a separate method task that needs its own explicit approval. The
      language change itself is recorded by the command's note: do not add it to the guide's
      "Changes" section, and do not edit the log or the guide to "translate" them.
-- If `{{kit_root}}` does not exist on this machine (the kit moved), ask the learner where the
-  kit is; never re-implement these commands by hand.
+- If `{{kit_root}}` does not exist on this machine (the kit moved; `{{tool}} doctor` says so),
+  ask the learner where the kit is now and record it:
+  `python -I "<the kit>/core/study.py" scaffold set-kit --dest . --kit "<the kit>"` (it updates
+  `kit_root` in `course.yaml` and re-renders these skills). Never re-implement the kit's
+  commands by hand.
 
 ## Rules that say "if X is not possible…"
 

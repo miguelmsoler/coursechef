@@ -92,7 +92,8 @@ def test_doctor_reports_exactly_what_is_missing(monkeypatch):
     monkeypatch.setattr(importlib.util, "find_spec", lambda name, *a: None if name == "miniaudio" else real(name, *a))
     report = deps.doctor(["audio"])
     assert report["ok"] is False and report["extras"]["audio"]["missing"][0]["package"] == "miniaudio"
-    assert report["fix"] == "python tools/study.py setup --extras audio"
+    # the fix names the study.py that was run: here the kit's own (no course exists yet)
+    assert report["fix"].startswith("python ") and report["fix"].endswith("core/study.py setup --extras audio")
     assert "Fix with one command" in deps.format_doctor(report)
     assert deps.doctor([])["extras"]["core"]["ok"] is True
     with pytest.raises(StudyError):

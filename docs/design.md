@@ -218,8 +218,11 @@ Decisions taken where the design left room:
   `module_config`) is optional for the validator, so courses generated before it keep working
   unchanged (messages in English, labels from `course.yaml`) until `scaffold set-language`
   creates their `locale.yaml`; no migration step is needed.
-- **The course knows where the kit is** (`{{kit_root}}` in the maintenance skill), because
-  `set-language` and `render` need the kit's templates.
+- **The course knows where the kit is** (`kit_root` in `course.yaml`, rendered into the
+  maintenance skill as `{{kit_root}}`), because `set-language` and `render` need the kit's
+  templates. `doctor` inside a course says whether that folder still holds the kit, and
+  `scaffold set-kit` records a new place. Courses generated before it have no `kit_root`:
+  `doctor` reports it as not recorded and `set-kit` adds it.
 
 ## 5. Maintenance
 

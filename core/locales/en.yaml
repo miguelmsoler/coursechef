@@ -112,6 +112,23 @@ messages:
   fixprompt.history_source: "The maintenance history, the source. Append-only."
   fixprompt.history_view: "Readable view of the history, generated; other maintenance sessions read it."
   fixprompt.others: "The other maintenance sessions this one knows, and what was done with each of their improvements."
+  audio.help: "[Enter] pause/resume   r replay   b back 5 s   n forward 5 s   l loop on/off   s slower   f faster   q quit"
+  audio.status: "speed x{speed}"
+  audio.paused: "(paused)"
+  audio.looping: "(loop)"
+  audio.page_title: "Audio: {file}"
+  audio.segment: "Segment: from {start} s to {end} s"
+  audio.press_play: "Press play (the triangle below) to start: the browser does not start sound by itself."
+  audio.segment_end: "End of the segment: press Replay to hear it again."
+  audio.button.play_pause: "Pause / play"
+  audio.button.replay: "Replay the segment"
+  audio.button.back: "Back 5 s"
+  audio.button.forward: "Forward 5 s"
+  audio.button.slower: "Slower"
+  audio.button.faster: "Faster"
+  audio.button.loop: "Repeat the segment"
+  pdf.page_title: "{file}: pages {first}-{last}"
+  pdf.page: "Page {page}"
 glossary:
   card: {term: "card", gloss: "a sentence or problem with a gap, made from one of your errors, reviewed at growing intervals"}
   review: {term: "review", gloss: "answering the cards that are due today, from memory"}

@@ -62,6 +62,27 @@ def reexec_in_venv(script: str, argv: list[str]) -> None:
     sys.exit(subprocess.call([str(python), "-I", script, *argv], env=env))
 
 
+def invoked_script() -> Path:
+    """The `study.py` that is running: the one next to this package (core/study.py in the kit,
+    tools/study.py in a course)."""
+    return Path(__file__).resolve().parents[1] / "study.py"
+
+
+def shown_path(path: Path) -> str:
+    """A path as the user should type it: relative to the current folder when it is inside it,
+    with forward slashes, quoted when it contains spaces."""
+    try:
+        text = path.resolve().relative_to(Path.cwd().resolve()).as_posix()
+    except (ValueError, OSError):
+        text = path.resolve().as_posix()
+    return f'"{text}"' if " " in text else text
+
+
+def setup_command(extras: list[str], script: Path | None = None) -> str:
+    wanted = ",".join(e for e in extras if e != "core") or "core"
+    return f"python {shown_path(script or invoked_script())} setup --extras {wanted}"
+
+
 def missing(extras: list[str]) -> dict[str, list[tuple[str, str, str]]]:
     out: dict[str, list[tuple[str, str, str]]] = {}
     for extra in extras:
@@ -73,8 +94,9 @@ def missing(extras: list[str]) -> dict[str, list[tuple[str, str, str]]]:
     return out
 
 
-def doctor(extras: list[str]) -> dict:
-    """What is installed, what is missing, and the single command that fixes it."""
+def doctor(extras: list[str], script: Path | None = None) -> dict:
+    """What is installed, what is missing, and the single command that fixes it (naming the
+    `study.py` that was run: the kit's before a course exists, the course's inside one)."""
     extras = list(dict.fromkeys(["core", *extras]))
     lacking = missing(extras)
     python_ok = sys.version_info >= MIN_PYTHON
@@ -92,8 +114,7 @@ def doctor(extras: list[str]) -> dict:
         "fix": None,
     }
     if lacking:
-        wanted = ",".join(e for e in extras if e != "core") or "core"
-        report["fix"] = f"python tools/study.py setup --extras {wanted}"
+        report["fix"] = setup_command(extras, script)
     elif not python_ok:
         report["fix"] = f"install Python {MIN_PYTHON[0]}.{MIN_PYTHON[1]} or newer"
     return report
@@ -111,6 +132,13 @@ def format_doctor(report: dict) -> str:
                 lines.append(f"[{extra}] MISSING {m['package']}: {m['why']}")
     for name, info in report["optional_binaries"].items():
         lines.append(f"(optional) {name}: {'found' if info['found'] else 'not found'} ({info['why']})")
+    kit = report.get("kit")
+    if kit is not None:
+        if kit["found"]:
+            lines.append(f"Kit (for maintenance): {kit['path']}")
+        else:
+            lines.append(f"Kit (for maintenance): {kit['path'] or 'not recorded'} NOT FOUND. Only the maintenance "
+                         f"session needs it; to record where it is now:\n  {kit['fix']}")
     lines.append("Everything needed is installed." if report["ok"] else f"Fix with one command:\n  {report['fix']}")
     return "\n".join(lines)
 

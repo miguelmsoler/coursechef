@@ -1,4 +1,5 @@
 """Generating a course from the sample material produces a complete, valid tree."""
+import json
 import re
 
 import pytest
@@ -155,3 +156,45 @@ def test_course_tools_run_isolated_from_the_kit(course):
                           cwd=str(course.root), capture_output=True, env=env)
     assert proc.returncode != 0                                   # templates live in the kit only
     assert KIT.name  # silence unused import
+
+
+# --------------------------------------------------------------------------- where the kit is (maintenance)
+
+def test_doctor_names_the_study_py_that_was_run(course):
+    from studykit import deps
+    tools = course.root / "tools" / "study.py"
+    command = deps.setup_command(["pdf", "audio"], script=tools)
+    assert command.startswith('python "') and command.endswith('tools/study.py" setup --extras pdf,audio')
+    assert deps.setup_command([]).endswith("core/study.py setup --extras core")     # run from the kit
+    import subprocess
+    import sys
+    import os
+    proc = subprocess.run([sys.executable, "-I", str(tools), "doctor", "--extras", "pdf", "--json"],
+                          cwd=course.root, capture_output=True, text=True,
+                          env=dict(os.environ, STUDYKIT_NO_REEXEC="1"))
+    report = json.loads(proc.stdout)
+    assert report["kit"]["found"] is True and report["kit"]["path"] == KIT.as_posix()
+    if report["fix"]:                                     # pdf missing here: the course's own tools are named
+        assert report["fix"] == "python tools/study.py setup --extras pdf"
+
+
+def test_set_kit_records_a_moved_kit(course, run, tmp_path, capsys):
+    from studykit import cli
+    raw = load_yaml(course.config_path)
+    assert raw["kit_root"] == KIT.as_posix()
+    raw["kit_root"] = (tmp_path / "gone").as_posix()
+    course.config_path.write_text(dump_yaml(raw), encoding="utf-8")
+    capsys.readouterr()
+    assert cli.main(["doctor", "--extras", "", "--json", "--course", str(course.root)]) in (0, 1)
+    kit = json.loads(capsys.readouterr().out)["kit"]
+    assert kit["found"] is False and "scaffold set-kit" in kit["fix"]
+    with pytest.raises(StudyError):
+        cli.main(["scaffold", "set-kit", "--dest", str(course.root), "--kit", str(tmp_path)])
+    _, out = run("scaffold", "set-kit", "--dest", course.root, "--kit", KIT)
+    assert json.loads(out)["to"] == KIT.as_posix()
+    assert load_yaml(course.config_path)["kit_root"] == KIT.as_posix()
+    fix_skill = next((course.root / ".claude" / "skills").glob("*-fix/SKILL.md")).read_text(encoding="utf-8")
+    assert f"{KIT.as_posix()}/core/study.py" in fix_skill
+    events = course.events.read_bytes()
+    run("check")
+    assert course.events.read_bytes() == events            # nothing but course.yaml and the skills changed

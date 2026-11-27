@@ -111,6 +111,23 @@ messages:
   fixprompt.history_source: "سجل الصيانة، المصدر. إضافة فقط."
   fixprompt.history_view: "نسخة مقروءة من السجل، مولدة تلقائيًا؛ تقرؤها جلسات الصيانة الأخرى."
   fixprompt.others: "جلسات الصيانة الأخرى المعروفة، وما تم بشأن كل تحسين منها."
+  audio.help: "[Enter] إيقاف مؤقت/متابعة   r إعادة   b رجوع 5 ث   n تقديم 5 ث   l تكرار   s أبطأ   f أسرع   q خروج"
+  audio.status: "السرعة x{speed}"
+  audio.paused: "(متوقف مؤقتًا)"
+  audio.looping: "(تكرار)"
+  audio.page_title: "الصوت: {file}"
+  audio.segment: "المقطع: من {start} ث إلى {end} ث"
+  audio.press_play: "اضغط زر التشغيل (المثلث أدناه) للبدء: المتصفح لا يبدأ الصوت وحده."
+  audio.segment_end: "نهاية المقطع: اضغط «إعادة المقطع» لسماعه مرة أخرى."
+  audio.button.play_pause: "إيقاف / تشغيل"
+  audio.button.replay: "إعادة المقطع"
+  audio.button.back: "رجوع 5 ث"
+  audio.button.forward: "تقديم 5 ث"
+  audio.button.slower: "أبطأ"
+  audio.button.faster: "أسرع"
+  audio.button.loop: "تكرار المقطع"
+  pdf.page_title: "{file}: الصفحات {first}-{last}"
+  pdf.page: "الصفحة {page}"
 labels:
   terms:
     unit: {singular: "الوحدة", plural: "الوحدات"}

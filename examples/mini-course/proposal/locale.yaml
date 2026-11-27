@@ -117,6 +117,23 @@ messages:
   fixprompt.history_source: El historial de mantenimiento, la fuente. Solo se agrega al final.
   fixprompt.history_view: Vista legible del historial, generada; la leen las otras sesiones de mantenimiento.
   fixprompt.others: Las otras sesiones de mantenimiento conocidas y qué se hizo con cada una de sus mejoras.
+  audio.help: "[Enter] pausa/sigue   r de nuevo   b atrás 5 s   n adelante 5 s   l bucle sí/no   s más lento   f más rápido   q salir"
+  audio.status: "velocidad x{speed}"
+  audio.paused: "(en pausa)"
+  audio.looping: "(en bucle)"
+  audio.page_title: "Audio: {file}"
+  audio.segment: "Tramo: de {start} s a {end} s"
+  audio.press_play: "Apretá play (el triángulo de abajo) para empezar: el navegador no arranca el sonido solo."
+  audio.segment_end: "Fin del tramo: apretá «Escuchar el tramo de nuevo» para repetirlo."
+  audio.button.play_pause: "Pausa / play"
+  audio.button.replay: "Escuchar el tramo de nuevo"
+  audio.button.back: "Atrás 5 s"
+  audio.button.forward: "Adelante 5 s"
+  audio.button.slower: "Más lento"
+  audio.button.faster: "Más rápido"
+  audio.button.loop: "Repetir el tramo"
+  pdf.page_title: "{file}: páginas {first}-{last}"
+  pdf.page: "Página {page}"
 labels:
   terms:
     unit:
