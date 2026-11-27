@@ -37,19 +37,20 @@ for the same person, the same answers are asked each time.
 
 **Recommendation.** B is a small addition once people generate several courses.
 
-## 3. Installing the generator: plugin or project folder
+## 3. Installing the generator: plugin or project folder (decided)
 
 **Situation.** The generator skill needs the rest of the kit (templates, tools). Loading the
-repository as a Claude Code plugin makes `course-generator` available: `claude --plugin-dir
-<this repo>` per session, or a local marketplace for a permanent install. Copying only the skill
+repository as a Claude Code plugin makes `course-generator` available. Copying only the skill
 folder into a user-level skills folder does **not** work, because the skill would not find the
 kit.
 
-**Options.** A (current default, documented in the README): `--plugin-dir` when generating a
-course. B: a marketplace entry, so the plugin is always available (its description is then
-loaded in every session, a small constant context cost).
-
-**Recommendation.** A while the kit changes often; B when it settles.
+**Decision.** Both ways are offered and documented in the README: `claude --plugin-dir
+<the kit>` for one session, and a permanent install from the marketplace the repository
+declares itself (`.claude-plugin/marketplace.json`, with the kit at its root as the only
+plugin): `/plugin marketplace add <the kit or its repository>`, then `/plugin install
+study-kit@study-kit`. A permanent install loads the generator's description in every session
+(a small constant context cost); `--plugin-dir` avoids it. `tests/test_packaging.py` checks
+that the marketplace manifest is valid and points at the plugin.
 
 ## 4. The shared Python environment
 

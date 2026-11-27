@@ -3,6 +3,7 @@ name = "study-kit"
 version = "0.1.0"
 description = "Deterministic core and assistant adapters for generating self-study courses from course material."
 requires-python = ">=3.9"
+license = "MPL-2.0"
 dependencies = ["pyyaml>=6"]
 
 # One place for every package the kit can use. `study.py setup --extras a,b` installs the same
