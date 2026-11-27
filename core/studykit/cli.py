@@ -381,9 +381,13 @@ def cmd_cards(a, course):
                 "overflow": [c["card"] for c in due["overflow"]], "cap": due["cap"],
                 "reviewed_today": due["reviewed_today"],
                 "deferred": [c["card"] for c in due["deferred"]],
+                "conflicts": due["conflicts"],
                 "note": "answers are not listed here: fetch one with `cards answer ID` only after the learner replies. "
-                        "`deferred` cards share their answer with a card of today's batch (or one already "
-                        "reviewed today): they wait for tomorrow so that one does not give the other away"}
+                        "Take the cards in the order given: it is arranged so that no card shows the answer of a "
+                        "card still to come. `deferred` cards share their answer with a card of today's batch (or "
+                        "one already reviewed today): they wait for tomorrow so that one does not give the other "
+                        "away. A `mutual` conflict (each card shows the other's answer) should be rewritten: tell "
+                        "the learner in one line and propose another sentence for one of the two"}
         out(view, True)
     elif a.action == "answer":
         if a.card not in deck:
@@ -408,8 +412,18 @@ def cmd_cards(a, course):
         unit = state_mod.load(course).get("unit_current") if course.state.exists() else None
         added = events_mod.add(course, [{"type": "card", **c} for c in accepted], unit=unit,
                                session=_session(a, course), unit_ids=order) if accepted else []
-        out({"created": [e["card"] for e in added], "duplicates": len(candidates) - len(fresh),
-             "skipped_by_daily_cap": len(skipped), "cap": srs["new_cap_per_day"]}, True)
+        active = [c for c in deck.values() if not c["retired"]]
+        checks = {}
+        for e in added:
+            found = cards_mod.creation_checks(e, active)
+            if any(found.values()):
+                checks[e["card"]] = found
+            active.append(e)
+        result = {"created": [e["card"] for e in added], "duplicates": len(candidates) - len(fresh),
+                  "skipped_by_daily_cap": len(skipped), "cap": srs["new_cap_per_day"]}
+        if checks:   # the checklist points a script can check: shown answers and shared answers
+            result["conflicts"] = checks
+        out(result, True)
     elif a.action == "list":
         out(sorted(deck.values(), key=lambda c: c["card"]), True)
 

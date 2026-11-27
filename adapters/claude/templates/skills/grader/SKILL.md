@@ -115,12 +115,29 @@ Creating:
 - `{{tool}} cards add --from FILE` with
   `[{"prompt": "... ___ ...", "answer": "...", "origin": "unit 3 ex. 5", "tags": ["..."], "severity": "severe"}]`.
   The script applies the daily cap (severe first) and skips duplicates; tell the learner how
-  many were created.
+  many were created. Its `conflicts` names a new card whose prompt shows the answer of an active
+  card (`gives_away`), whose answer another card already shows (`given_away_by`), or that shares
+  its answer with another (`same_answer_as`). If the material has another sentence with the same
+  gap, use it instead; otherwise keep the card (the review order and the deferral handle it) and
+  never change an older card without the learner's approval.
+
+Before writing a card, check it (`cards add` checks points 2-4 for you and reports them):
+1. Faithful to the source: the sentence or problem copied as it is, from the exercise, its key
+   or the learner's corrected answer, else from the material checked on the page image; the gap
+   replaces exactly what failed.
+2. Its visible part does not contain, as a word, the answer of another active card.
+3. Its answer is not already shown by another active card.
+4. It does not share its answer with another active card, unless there is no alternative.
+5. Any hint in brackets describes the situation without a copyable form.
+Fix 1 and 5 before writing; for 2-4, look for another sentence with the same gap first.
 
 Reviewing:
-1. `{{tool}} cards due` lists today's batch **without answers**. Cards under `deferred` share
-   their answer with another card of today: the tool keeps them for tomorrow so that one does not
-   give the other away. Do not show them today.
+1. `{{tool}} cards due` lists today's batch **without answers**, **in the order to take them**:
+   the tool arranges it so that no card shows the answer of a card still to come. Cards under
+   `deferred` share their answer with another card of today: the tool keeps them for tomorrow so
+   that one does not give the other away. Do not show them today. A `mutual` entry in
+   `conflicts` (each card shows the other's answer) is worth rewriting: say so in one line and
+   propose another sentence for one of the two, changed only with the learner's approval.
 2. Show **one prompt at a time**. After the learner answers, run `{{tool}} cards answer ID`,
    compare, write the verdict with a short reason (feedback first), then record it:
    `{{tool}} cards review ID pass|fail|conditioned`.

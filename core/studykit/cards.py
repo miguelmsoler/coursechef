@@ -95,8 +95,109 @@ def due(cards: dict[str, dict], today: dt.date, cap: int) -> dict:
             taken.add(key)
         else:
             overflow.append(c)
+    batch, conflicts = order_batch(batch)
     return {"today": batch, "overflow": overflow, "deferred": deferred, "cap": cap,
-            "reviewed_today": done_today}
+            "reviewed_today": done_today, "conflicts": conflicts}
+
+
+# --------------------------------------------------------------------------- give-aways inside a batch
+
+def plain_words(text: str) -> list[str]:
+    """Words compared for give-aways: Unicode NFC, case folded, marks (accents, long marks...)
+    dropped, every dash a separator, the rest of the punctuation ignored."""
+    text = unicodedata.normalize("NFD", unicodedata.normalize("NFC", str(text or "")))
+    kept = []
+    for ch in text:
+        cat = unicodedata.category(ch)
+        if cat == "Mn" or (cat.startswith("P") and cat != "Pd"):
+            continue
+        kept.append(" " if cat == "Pd" else ch)
+    return unicodedata.normalize("NFC", "".join(kept)).casefold().split()
+
+
+def answer_words(card: dict) -> list[str]:
+    """The whole word(s) that fill the gap, compared without case, marks or punctuation. A gap
+    inside a word (`xyz___` with answer `abc`) is rebuilt into the full word (`xyzabc`): a bare
+    ending would match everywhere."""
+    answer = str(card.get("answer") or "")
+    filled = [tok.replace("___", answer) for tok in str(card.get("prompt") or "").split() if "___" in tok]
+    return plain_words(" ".join(filled) if filled else answer)
+
+
+def gives_away(a: dict, b: dict) -> bool:
+    """True when the visible part of card `a` (its prompt, with any gloss) contains the answer of
+    card `b` as a whole word or phrase. Same word only: a related form does not give it away."""
+    if a.get("card") == b.get("card"):
+        return False
+    target = answer_words(b)
+    seen = plain_words(str(a.get("prompt") or "").replace("___", " "))
+    size = len(target)
+    return bool(size) and any(seen[i:i + size] == target for i in range(len(seen) - size + 1))
+
+
+def order_batch(batch: list[dict]) -> tuple[list[dict], list[dict]]:
+    """Reorder today's batch so that no card gives another away. Deterministic; a batch without
+    conflicts keeps its order.
+
+    - Mutual (each shows the other's answer): the earlier card goes first in the batch and the
+      other last; with several mutual pairs, the first of each pair goes in the first half and the
+      other in the second half, each in their base order. Such a pair should be rewritten (one of
+      the two cards gets another sentence, with the learner's approval): it is reported.
+    - One way (A shows B's answer): B, the given-away card, comes before A, with at least one card
+      in between when the batch allows it; otherwise A comes right after B, never before.
+    Returns (ordered batch, conflicts as {kind: mutual|one_way, cards: [giver, given away]}).
+    """
+    n = len(batch)
+    gives = {(i, j) for i in range(n) for j in range(n) if i != j and gives_away(batch[i], batch[j])}
+    if not gives:
+        return list(batch), []
+    mutual = sorted({(min(i, j), max(i, j)) for i, j in gives if (j, i) in gives})
+    one_way = sorted((i, j) for i, j in gives if (j, i) not in gives)
+    firsts: list[int] = []
+    seconds: list[int] = []
+    for i, j in mutual:
+        if i not in firsts + seconds and j not in firsts + seconds:
+            firsts.append(i)
+            seconds.append(j)
+    order = sorted(firsts) + [k for k in range(n) if k not in firsts and k not in seconds] + sorted(seconds)
+    before = {(j, i) for i, j in one_way}          # (x, y): x must come before y
+    # one-way constraints: a stable topological order, the current position breaking ties
+    left, placed = list(order), []
+    while left:
+        free = [k for k in left if not any((p, k) in before for p in left if p != k)]
+        pick = free[0] if free else left[0]        # a cycle of one-way give-aways: keep the order
+        placed.append(pick)
+        left.remove(pick)
+    order = placed
+    # at least one card between a given-away card and the one that gives it away, when possible
+    for _ in range(n):
+        changed = False
+        for x, y in sorted(before):
+            px, py = order.index(x), order.index(y)
+            if py != px + 1:
+                continue
+            if py + 1 < n and (y, order[py + 1]) not in before:
+                order[py], order[py + 1] = order[py + 1], order[py]
+                changed = True
+            elif px > 0 and (order[px - 1], x) not in before:
+                order[px - 1], order[px] = order[px], order[px - 1]
+                changed = True
+        if not changed:
+            break
+    conflicts = [{"kind": "mutual", "cards": [batch[i]["card"], batch[j]["card"]]} for i, j in mutual]
+    conflicts += [{"kind": "one_way", "cards": [batch[i]["card"], batch[j]["card"]]} for i, j in one_way]
+    return [batch[k] for k in order], conflicts
+
+
+def creation_checks(candidate: dict, active: list[dict]) -> dict:
+    """The deterministic points of the card checklist, for a new card against the active ones:
+    it must not show another card's answer, its answer must not already be shown by another card,
+    and it should not share its answer with another card. Conflicts are reported, not refused:
+    the batch order and the same-answer deferral handle them at review time."""
+    return {"gives_away": [c["card"] for c in active if gives_away(candidate, c)],
+            "given_away_by": [c["card"] for c in active if gives_away(c, candidate)],
+            "same_answer_as": [c["card"] for c in active
+                               if same_answer_key(c.get("answer")) == same_answer_key(candidate.get("answer"))]}
 
 
 def created_on(events: list[dict], day: dt.date) -> int:

@@ -133,3 +133,71 @@ def test_cli_conditioned_review_and_deferred_cards(course, run, clock):
     assert r["next"] == "2026-03-04"
     assert "2026-03-03~" in (course.progress / "cards.md").read_text(encoding="utf-8")
     run("check")
+
+
+# --------------------------------------------------------------------------- batch order: no give-aways
+
+def c(card_id, prompt, answer):
+    return {"card": card_id, "prompt": prompt, "answer": answer}
+
+
+def ids(cards):
+    return [x["card"] for x in cards]
+
+
+def test_batch_without_conflicts_keeps_its_order():
+    batch = [c("C001", "the ___ barks", "dog"), c("C002", "a ___ purrs", "cat"), c("C003", "birds ___", "fly")]
+    ordered, conflicts = cards_mod.order_batch(batch)
+    assert ids(ordered) == ["C001", "C002", "C003"] and conflicts == []
+
+
+def test_mutual_give_away_goes_first_and_last():
+    batch = [c("C001", "one ___ here", "zeta"), c("C002", "the ___ is near Alpha", "river"),
+             c("C003", "the beta ___", "gamma"), c("C004", "a River ___ flows", "alpha")]
+    # C002 shows C004's answer "alpha"; C004 shows C002's answer "river": a mutual pair
+    ordered, conflicts = cards_mod.order_batch(batch)
+    assert ids(ordered) == ["C002", "C001", "C003", "C004"]
+    assert conflicts == [{"kind": "mutual", "cards": ["C002", "C004"]}]
+
+
+def test_two_mutual_pairs_split_in_halves():
+    batch = [c("C001", "___ meets bravo", "alfa"), c("C002", "___ meets alfa", "bravo"),
+             c("C003", "___ meets delta", "charlie"), c("C004", "___ meets charlie", "delta")]
+    ordered, conflicts = cards_mod.order_batch(batch)
+    assert ids(ordered) == ["C001", "C003", "C002", "C004"]
+    assert [x["kind"] for x in conflicts] == ["mutual", "mutual"]
+
+
+def test_one_way_give_away_puts_the_given_away_card_first_with_a_gap():
+    batch = [c("C001", "the ___ sat on the mat", "cat"), c("C002", "a ___ sat down", "mat"),
+             c("C003", "birds ___", "fly")]
+    # C001 shows "mat", the answer of C002: C002 comes before C001, with a card between them
+    ordered, conflicts = cards_mod.order_batch(batch)
+    assert ids(ordered) == ["C002", "C003", "C001"]
+    assert conflicts == [{"kind": "one_way", "cards": ["C001", "C002"]}]
+    two = cards_mod.order_batch(batch[:2])[0]                     # no room for a gap: right after it
+    assert ids(two) == ["C002", "C001"]
+
+
+def test_give_away_compares_whole_words_without_case_or_marks():
+    a_macron = "ā"
+    hort = c("C001", "in the hort___ there are roses", "us")       # a gap inside a word: the word is "hortus"
+    shows = c("C002", "Hortus magnus est ___", "ibi")
+    assert cards_mod.answer_words(hort) == ["hortus"] and cards_mod.gives_away(shows, hort)
+    assert not cards_mod.gives_away(c("C003", "horti sunt ___", "multi"), hort)   # a related form is not the same word
+    marked = c("C004", "she lives in ___", "R" + a_macron + "ma")
+    assert cards_mod.gives_away(c("C005", "rama is ___", "big"), marked)
+    assert not cards_mod.gives_away(c("C006", "the us of it ___", "x"), hort)     # never the bare ending
+
+
+def test_cli_due_reports_conflicts_and_add_checks_new_cards(course, run, clock):
+    run("plan", "propose", "--write")
+    _, out = run("cards", "add", data=[{"prompt": "the ___ sat on the mat", "answer": "cat", "origin": "ex 1"},
+                                        {"prompt": "a ___ sat down", "answer": "mat", "origin": "ex 2"}])
+    result = as_json(out)
+    assert result["conflicts"] == {"C002": {"gives_away": [], "given_away_by": ["C001"], "same_answer_as": []}}
+    clock("2026-03-03 10:00")
+    _, out = run("cards", "due")
+    due = as_json(out)
+    assert [x["card"] for x in due["today"]] == ["C002", "C001"]
+    assert due["conflicts"] == [{"kind": "one_way", "cards": ["C001", "C002"]}]
