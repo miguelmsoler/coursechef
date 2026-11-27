@@ -148,7 +148,13 @@ def main() -> int:
     except Exception:  # fail open: never stop a session because of this guard
         return 0
     if code:
-        sys.stderr.write(message + "\n")
+        # bytes in UTF-8: the console code page may not encode the learner's words (a quoted
+        # prompt) and would mangle them or fail
+        try:
+            sys.stderr.buffer.write((message + "\n").encode("utf-8"))
+            sys.stderr.flush()
+        except Exception:
+            return 0
     return code
 
 

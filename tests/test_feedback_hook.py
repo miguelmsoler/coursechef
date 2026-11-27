@@ -155,12 +155,13 @@ def test_the_stop_hook_is_registered(course):
 
 def test_block_message_is_utf8_even_with_non_latin_prompt(tmp_path):
     transcript = tmp_path / "t.jsonl"
-    transcript.write_text("".join(lines(prompt("空集合は部分集合"), call(KEY), result())), encoding="utf-8")
+    words = "\u7a7a\u96c6\u5408\u306f\u90e8\u5206\u96c6\u5408"  # a learner prompt in Japanese
+    transcript.write_text("".join(lines(prompt(words), call(KEY), result())), encoding="utf-8")
     proc = subprocess.run([sys.executable, str(HOOK)], capture_output=True,
                           input=json.dumps({**WRITE, "transcript_path": str(transcript)}).encode("utf-8"),
                           env={**__import__("os").environ, "PYTHONIOENCODING": "cp1252"})
     assert proc.returncode == 2
-    assert "空集合".encode("utf-8") in proc.stderr
+    assert words.encode("utf-8") in proc.stderr
 
 
 def test_hook_command_fails_open_without_project_dir_or_script(tmp_path):
