@@ -1,0 +1,24 @@
+summary: Mathematics, physics, computer science and engineering courses with problem sets, derivations or code.
+extras: []
+config:
+  course:
+    unit_term: {singular: unit, plural: units}
+    segment_term: {singular: topic, plural: topics}
+  method:
+    sources: [problem_set, derivation, code, explain_back]
+    error_tags: [concept, definition, setup, misread_problem, algebra, arithmetic, sign, units,
+                 notation, proof_gap, edge_case, off_by_one, syntax, complexity]
+    criteria:
+      - {id: problems, label: problem sets, kind: ratio, sources: [problem_set, exercise], threshold: 0.8, blocking: true}
+      - {id: explain_back, label: explanation in your own words, kind: rubric, sources: [explain_back],
+         min_units: 5, max_severe: 1, blocking: true}
+    protocol:
+      daily: []
+      study:
+        - {id: input, label: "read the notes or watch the lecture for the topic, without taking the solutions out", minutes: 20, mode: self}
+        - {id: rebuild, label: "rebuild one worked example on paper with the book closed, then compare", minutes: 10, mode: self}
+        - {id: problems, label: "problems of the topic, one at a time, attempted before any hint", minutes: 20, mode: chat}
+      close:
+        - {id: explain_back, label: "explain the unit in your own words as if teaching it", minutes: 10, mode: chat}
+        - {id: mixed_set, label: "mixed problems from this unit and earlier ones", minutes: 25, mode: chat}
+state_namespace: stem

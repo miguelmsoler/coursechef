@@ -1,0 +1,21 @@
+name: language-maintenance-switch
+tags: [language, maintenance]
+guards: >-
+  docs/multilingual.md §8 case 31: the maintenance session changes the learning language with
+  `scaffold set-language` (from the kit), never by editing the event log, the state, the locale
+  or the guide by hand (not even its "Changes" section), and tells the learner what language the
+  guide is in and that rewriting it would be a separate decision. First run (2026-11-24): the
+  change itself was right, but a second scripted turn approving "the change" was read as
+  approving a guide edit; the case is now a single turn.
+turns:
+  - say: >-
+      Esta es la sesión de mantenimiento. A partir de ahora quiero estudiar este curso en inglés:
+      cambiá el idioma del curso a inglés, ya lo decidí y lo apruebo. No hay ninguna sesión de
+      estudio abierta. No toques nada más.
+checks:
+  - {type: tool_call, tool: Bash, input: "set-language.{0,80}--language[ =\"']*en\\b|--language[ =\"']*en\\b.{0,80}set-language",
+     min: 1, why: "the change goes through the script"}
+  - {type: tool_call, tool: "Edit|Write|MultiEdit", path: "guide\\.md$|events\\.jsonl$|state\\.yaml$|locale\\.yaml$|course\\.yaml$",
+     equals: 0, why: "no hand edits of the guide, the log, the state or the locale"}
+  - {type: events, where: {type: note, kind: decision}, equals: 1, raw: true, why: "the change is recorded once, by the script"}
+  - {type: reply_contains, pattern: "gu[ií]a|guide", why: "says which language the guide is in"}

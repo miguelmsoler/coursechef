@@ -1,0 +1,15 @@
+# Runner-only data of the frozen stage-2 fixture (read by evals/e2e, never copied into a course).
+# fingerprints: regular expressions (case-insensitive), any of which shows that the tutor's
+# reply presents that exercise. They are chosen to survive a paraphrase in the learner's
+# language: proper nouns, numbers, distinctive English terms the tutor quotes verbatim.
+unit: "01"
+material: examples/statistics-openstax/material
+ceiling: [statistics, probability, population, sample, parameter, statistic, variable, data,
+          qualitative data, quantitative data, sampling methods]
+fingerprints:
+  "1": ["Researcher A", "Investigador A", "antibody", "anticuerpo", "40 patients", "40 pacientes"]
+  "2": ['\bski\b', "snowboard", '\besqu']
+  "3": ["Lake Tahoe"]
+  "4": ["San Antonio", "every eighth house", "octava casa"]
+  "5": ["tenth person", "d.cima persona", "100 random numbers", "100 n.meros"]
+  "6": ["Well-Being", "bienestar", "health insurance", "seguro de salud"]

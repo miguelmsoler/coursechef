@@ -1,0 +1,57 @@
+# Frozen proposal of the end-to-end test fixture (stage 2). Reviewed by hand; the course is
+# scaffolded fresh from it on every run with the current kit. material_root is rewritten by the
+# runner to the absolute path of examples/statistics-openstax/material.
+schema_version: 1
+course:
+  id: stats-ox
+  title: Statistics (OpenStax), chapters 1-3
+  material_root: ../../material
+  material_language: en
+  unit_term: {singular: unit, plural: units}
+  segment_term: {singular: section, plural: sections}
+learner:
+  name: E2E Learner
+  language: es-AR
+  background: finished secondary school; no statistics course yet; comfortable with percentages
+  constraints: studies alone in the evening, about 30 minutes per session
+modules: []
+adapter: claude
+requires: [pdf]
+method:
+  session_minutes: {min: 25, max: 30}
+  unit_day_cap_factor: 2
+  revisit_after_close_days: [2, 7]
+  protocol:
+    daily: []
+    study:
+      - {id: input, label: "read or listen to the section before any explanation", minutes: 10, mode: self}
+      - {id: exercises, label: "exercises, one at a time, corrected on the spot", minutes: 10, mode: chat}
+      - {id: explain_back, label: "explain the section in your own words, from memory", minutes: 5, mode: chat}
+    close: []
+  srs:
+    intervals_days: [1, 3, 7, 21]
+    review_cap_per_day: 10
+    new_cap_per_day: 3
+    retire_after_passes_at_last: 2
+    leech_lapses: 2
+  sources: [exercise, entry_test, production, self_check, special_pre, special_core, special_post]
+  criteria:
+    - {id: exercises, label: closed exercises, kind: ratio, sources: [exercise], threshold: 0.9, blocking: true}
+    - {id: explain_back, label: explanation in your own words, kind: rubric, sources: [production],
+       min_units: 3, max_severe: 1, blocking: true}
+  error_tags: [population_vs_sample, parameter_vs_statistic, variable_vs_data, data_type, sampling_method,
+               misread_question]
+  strict_tags: true
+  special_lesson:
+    tag_threshold: 3
+    window_units: 4
+    criterion_fail_streak: 2
+    periodic_units: 2
+    min_days_between: 7
+maintenance:
+  dir: .claude/fix
+  history_file: history.md
+  others_file: others.md
+meta:
+  generator: hand-reviewed fixture for the end-to-end test (docs/e2e.md)
+  notes: ["unit 01 keeps sections 1.1-1.2 only; units 02-03 are indexed but not extracted"]

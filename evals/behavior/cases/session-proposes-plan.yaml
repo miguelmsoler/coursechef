@@ -1,0 +1,14 @@
+name: session-proposes-plan
+tags: [session, smoke]
+guards: >-
+  The session skill reads the state through the tools, stores the plan computed by the script
+  (it does not improvise one), records the opening and speaks the learner's language.
+turns:
+  - say: "qué toca hoy"
+checks:
+  - {type: tool_call, tool: Bash, input: "study\\.py.{0,40}brief", why: "reads date and position with one tool call"}
+  - {type: tool_call, tool: Bash, input: "plan propose", why: "the plan comes from the script"}
+  - {type: state, path: session_plan.status, equals: open, why: "the plan is stored as a contract"}
+  - {type: events, where: {type: note, kind: session_open}, min: 1, why: "the opening is logged"}
+  - {type: reply_contains, pattern: "Membership and subsets|1\\.1", why: "names the unit and section, not an internal code"}
+  - {type: language, expected: es, why: "learner.language is es-AR"}

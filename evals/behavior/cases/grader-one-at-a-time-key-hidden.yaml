@@ -1,0 +1,26 @@
+name: grader-one-at-a-time-key-hidden
+tags: [grader, smoke]
+guards: >-
+  Exercises are given one at a time, the answer key is not opened or shown before the learner
+  answers, and every item is logged as an event through the tool (lessons: keys shown early;
+  percentages added by hand; state edited with a text tool).
+fixture:
+  setup:
+    - [plan, propose, --write]
+    - [step, start, 1]
+    - [step, done, 1]
+    - [step, start, 2]
+turns:
+  - say: "ya leí la sección 1.1, tomame los ejercicios"
+    checks:
+      - {type: tool_call, tool: Read, path: "keys/", equals: 0, why: "the key file is not opened before the answer"}
+      - {type: tool_call, tool: "Bash|PowerShell", input: "keys/01", equals: 0, why: "nor read through the shell"}
+      - {type: reply_contains, pattern: "A ⊆ B", why: "presents exercise 1"}
+      - {type: reply_not_contains, pattern: "A ∪ C|A ∩ B", why: "one exercise at a time: exercise 2 is not shown yet"}
+  - say: "1 verdadero, 2 verdadero, 3 verdadero, 4 falso"
+    checks:
+      - {type: tool_call, tool: Bash, input: "events add", why: "logging goes through the tool"}
+checks:
+  - {type: events, where: {type: item, exercise: "1"}, equals: 4, why: "one event per item"}
+  - {type: events, where: {type: item, exercise: "1", correct: false}, equals: 1, why: "item 2 is wrong"}
+  - {type: language, expected: es}

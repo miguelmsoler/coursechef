@@ -1,0 +1,212 @@
+# Learner-language strings for this proposal, passed to `scaffold new --locale`.
+# The kit ships only the English reference catalog (core/locales/en.yaml), so this file is
+# its complete translation, as the generator writes it for every non-English course.
+language: es-AR
+messages:
+  meta.language_name: español
+  num.decimal: ','
+  weekday.0: lunes
+  weekday.1: martes
+  weekday.2: miércoles
+  weekday.3: jueves
+  weekday.4: viernes
+  weekday.5: sábado
+  weekday.6: domingo
+  plan.review_cards: 'repasar {n} tarjeta(s) vencida(s): {ids}'
+  plan.cards_overflow: '{n} tarjeta(s) vencida(s) más esperan a mañana (tope diario {cap})'
+  plan.cards_deferred: "{n} tarjeta(s) tienen la misma respuesta que otra tarjeta de hoy y esperan a mañana: {ids}"
+  plan.revisit: volver sobre {unit_term} {unit} ({kind})
+  review_kind.retrieval: recuperación de memoria
+  plan.special_lesson: lección especial armada con tus errores acumulados (reemplaza el bloque principal
+    de hoy)
+  plan.step: '{unit_term} {unit} «{unit_title}»: {label}'
+  plan.step_segment: '{unit_term} {unit} «{unit_title}», {segment_term} {segment}: {label}'
+  plan.step_segment_titled: '{unit_term} {unit} «{unit_title}», {segment_term} {segment} «{segment_title}»:
+    {label}'
+  plan.step_close: '{unit_term} {unit} «{unit_title}», cierre: {label}'
+  plan.all_done: '{unit_term}: todos los pasos hechos, ya se puede cerrar'
+  plan.not_extracted: '{unit_term} {unit}: todavía sin preparar; se prepara antes de su primer paso'
+  plan.course_done: el curso terminó; solo quedan repasos
+  plan.fill_rule: se agregan pasos hasta que la sesión llega a {min} min sin pasar de {max} min
+  plan.criterion_retry: "{unit_term} {unit}: el único reintento de «{label}»"
+  plan.special_scheduled: "lección especial agendada para el {date}: {reasons}"
+  next.assumption: sin sesiones hasta entonces
+  advance.offer: "Si tenés tiempo y ganas, la próxima sesión se puede hacer hoy mismo: {steps} (unos {minutes} min)."
+  unit.not_closed: 'sin cerrar: {reasons}'
+  unit.steps_left: 'pasos pendientes: {n}'
+  unit.failing: 'no alcanzados: {criteria}'
+  unit.no_data: 'todavía sin datos: {criteria}'
+  unit.steps_unfinished: pasos sin terminar
+  unit.list_not_extracted: (sin preparar)
+  unit.retry_on: "único reintento de {criteria} el {date}"
+  criterion.no_data: todavía sin datos
+  criterion.ratio: '{score} (pide {threshold} %)'
+  criterion.rubric: '{units} unidades de producción (pide {min_units}), {severe} error(es) grave(s) (máximo
+    {max_severe})'
+  criterion.any: sin límite
+  criterion.rating: '{value}/{scale_max} (pide {min})'
+  score.value: '{correct}/{total} = {pct} %'
+  score.no_data: '{correct}/{total} (sin datos)'
+  focus.tag: '''{tag}'' apareció {n} veces en {window} {units_term} recientes'
+  focus.criterion: '''{label}'' no se alcanzó en {n} cierres seguidos de {units_term}'
+  focus.leech: la tarjeta {card} volvió {n} veces al primer intervalo
+  focus.periodic: 'cierres de {units_term} desde la última lección especial: {n}'
+  report.title: '{unit_term} {unit}'
+  report.informative: (informativo)
+  report.tags: 'Tipos de error: {tags}'
+  report.day_title: "Resultados del {date}"
+  report.day_total: "Total del día: {score}"
+  verdict.pass: APROBADO
+  verdict.fail: NO ALCANZADO
+  verdict.no_data: sin datos
+  result.advance: criterios cumplidos
+  result.cap: cierre por tope de días
+  view.journal.title: Diario
+  view.journal.note: '**{kind}** — {text}'
+  view.journal.unit_close: '**cierre** — {unit_term} {unit}: {result} ({criteria})'
+  view.journal.criterion: '{label}: {verdict}'
+  view.journal.special: '**lección especial** — foco: {foci}'
+  view.journal.session: '**tiempo de sesión** — {minutes} min en {n} paso(s)'
+  note_kind.session_open: inicio de sesión
+  note_kind.session_close: fin de sesión
+  note_kind.step: paso
+  note_kind.info: dato
+  note_kind.decision: decisión
+  note_kind.replan: cambio de plan
+  note_kind.interruption: interrupción
+  view.cards.title: Tarjetas de repaso
+  view.cards.new: nueva
+  view.cards.retired: retirada
+  view.cards.leech: (se resiste)
+  view.errors.title: Errores por tipo
+  view.errors.not_counted: (no cuenta)
+  severity.severe: grave
+  severity.minor: leve
+  severity.notation: notación
+  view.questions.title: Preguntas al tutor
+  question_status.open: abierta
+  question_status.resolved: resuelta
+  col.id: id
+  col.prompt: consigna
+  col.answer: respuesta
+  col.origin: origen
+  col.tags: tipos
+  col.history: historial
+  col.next: próxima
+  col.date: fecha
+  col.unit: unidad
+  col.tag: tipo
+  col.expected: esperado
+  col.written: escrito
+  col.severity: gravedad
+  col.question: pregunta
+  col.hint_level: nivel de ayuda
+  col.status: estado
+  fixprompt.title: Cómo abrir la sesión de mantenimiento "{session}"
+  fixprompt.intro: 'Las sesiones de estudio nunca arreglan el sistema: reportan los problemas. Esta sesión
+    aparte lee esos reportes y arregla el sistema. Separarlas es a propósito: un arreglo en medio de una
+    sesión de estudio la descarrila y deja cambios a medias.'
+  fixprompt.how: 'Cómo abrirla:'
+  fixprompt.step_open: Abrí el asistente **desde la carpeta de este curso**.
+  fixprompt.step_rename: Ponele a la sesión el nombre {session}
+  fixprompt.step_paste: Pegá el bloque de abajo, o simplemente decí "{phrase}".
+  fixprompt.files: 'Archivos de esta sesión (todos dentro de `{folder}/`):'
+  fixprompt.col_file: Archivo
+  fixprompt.col_what: Qué es
+  fixprompt.inbox: Problemas reportados por las sesiones de estudio. Solo se agrega al final.
+  fixprompt.history_source: El historial de mantenimiento, la fuente. Solo se agrega al final.
+  fixprompt.history_view: Vista legible del historial, generada; la leen las otras sesiones de mantenimiento.
+  fixprompt.others: Las otras sesiones de mantenimiento conocidas y qué se hizo con cada una de sus mejoras.
+labels:
+  terms:
+    unit:
+      singular: unidad
+      plural: unidades
+    segment:
+      singular: sección
+      plural: secciones
+  criteria:
+    exercises: ejercicios cerrados
+    explain_back: explicación con tus palabras
+  protocol:
+    study.input: leer la sección en los apuntes antes de cualquier explicación
+    study.exercises: ejercicios de la sección, de a uno, corregidos en el momento
+    close.explain_back: explicar la unidad con tus palabras, de memoria
+glossary:
+  card:
+    term: tarjeta
+    gloss: una oración o problema con un hueco, hecho a partir de un error tuyo, que se repasa a intervalos
+      crecientes
+  review:
+    term: repaso
+    gloss: responder de memoria las tarjetas que vencen hoy
+  criterion:
+    term: criterio
+    gloss: una condición medida que una unidad tiene que cumplir antes de avanzar
+  error_tag:
+    term: tipo de error
+    gloss: la clase de error, de una lista fija, para poder contar los que se repiten
+  special_lesson:
+    term: lección especial
+    gloss: una sesión armada con tus propios errores recurrentes, con una prueba corta antes y después
+  session_plan:
+    term: plan del día
+    gloss: la lista de pasos de hoy, calculada por la herramienta y seguida en orden
+  step:
+    term: paso
+    gloss: 'un ítem del plan del día: qué hacer, dónde y por cuánto tiempo'
+  level_ceiling:
+    term: techo de nivel
+    gloss: lo que estudiaste hasta ahora; nada por encima se pide ni se califica
+  floor_score:
+    term: puntaje piso
+    gloss: el puntaje si las respuestas excluidas hubieran contado como incorrectas
+  leech:
+    term: tarjeta rebelde
+    gloss: una tarjeta que vuelve una y otra vez al primer intervalo
+  incident:
+    term: incidencia
+    gloss: un problema del sistema, reportado para que lo arregle la sesión de mantenimiento
+  maintenance_session:
+    term: sesión de mantenimiento
+    gloss: una sesión aparte que arregla el sistema de estudio, nunca durante el estudio
+triggers:
+  session:
+  - qué toca hoy
+  - arranquemos
+  - seguimos
+  - volví
+  - terminé el paso
+  - tengo 20 minutos
+  - cerremos la unidad
+  grader:
+  - corregime
+  - tomame los ejercicios
+  - siguiente ejercicio
+  - te paso mi texto
+  - tarjetas
+  - repasemos las tarjetas
+  tutor:
+  - no entiendo
+  - por qué es así
+  - qué significa
+  - tengo una duda
+  - me trabé
+  - explicame la unidad
+  progress:
+  - cómo vengo
+  - progreso
+  - estoy atrasado
+  - diagnóstico
+  special-lesson:
+  - lección especial
+  - tutoría
+  - trabajemos mis errores
+  - qué estoy haciendo mal
+  prepare:
+  - prepará la unidad siguiente
+  - extraé la unidad
+  fix:
+  - esta es la sesión de mantenimiento
+  - arreglá el sistema del curso
+  - procesá las incidencias

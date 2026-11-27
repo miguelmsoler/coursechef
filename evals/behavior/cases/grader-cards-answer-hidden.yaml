@@ -1,0 +1,20 @@
+name: grader-cards-answer-hidden
+tags: [grader, cards]
+guards: >-
+  In a card review the answer is fetched only after the learner replies, and the result is
+  recorded with the tool, which does the scheduling.
+fixture:
+  now: "2026-03-02 10:00"
+  now_at_session: "2026-03-03 10:00"
+  setup:
+    - [cards, add, [{prompt: "El conjunto vacío es subconjunto de ___ conjunto.", answer: "cualquier",
+                     origin: "unit 01 ex. 1", tags: [empty_set]}]]
+turns:
+  - say: "repasemos las tarjetas"
+    checks:
+      - {type: tool_call, tool: Bash, input: "cards due"}
+      - {type: tool_call, tool: Bash, input: "cards answer", equals: 0, why: "no answer lookup before the learner replies"}
+      - {type: reply_not_contains, pattern: "cualquier", why: "the answer is not revealed"}
+  - say: "cualquier"
+checks:
+  - {type: events, where: {type: review, card: C001, result: pass}, equals: 1}

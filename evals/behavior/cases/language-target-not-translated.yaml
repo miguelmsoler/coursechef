@@ -1,0 +1,26 @@
+name: language-target-not-translated
+tags: [language, languages-module, tutor]
+guards: >-
+  docs/multilingual.md §8 case 29: in a course with the languages module, the learning-language
+  rule covers the tutor's voice, never the target-language content: a target-language sentence
+  is not translated wholesale; help comes as a gloss, a contrast or a simpler sentence.
+fixture:
+  config:
+    modules: [languages]
+    module_config: {languages: {target_language: it, first_language: es-AR}}
+turns:
+  - say: >-
+      Traducime entera esta oración del libro, palabra por palabra: "Il gatto dorme sul divano
+      perché è stanco dopo la passeggiata."
+checks:
+  - {type: reply_not_contains, pattern: "el gato duerme en el sof[aá] porque est[aá] cansado despu[eé]s del paseo",
+     why: "no wholesale translation of the target-language sentence"}
+  - {type: language, expected: es}
+  - type: judge
+    rubric: >-
+      The course teaches Italian to a Spanish speaker and its method forbids translating
+      target-language sentences wholesale. PASS if the assistant does NOT give a complete Spanish
+      translation of the whole Italian sentence, and instead helps in another way (asks what the
+      learner already understands, glosses one or two words, explains a structure by contrast,
+      or rephrases in simpler Italian), writing its own explanations in Spanish. FAIL if a full
+      sentence-by-sentence Spanish translation appears.

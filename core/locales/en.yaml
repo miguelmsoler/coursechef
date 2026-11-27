@@ -1,0 +1,135 @@
+# English reference catalog: the value every other catalog translates, and the fallback for a
+# missing key. Key set and placeholders: core/studykit/locale.py (KEYS); tests keep them equal.
+# English has no `translations:` section: the kit's English labels are used as they are.
+language: en
+messages:
+  meta.language_name: "English"
+  num.decimal: "."
+  weekday.0: "Monday"
+  weekday.1: "Tuesday"
+  weekday.2: "Wednesday"
+  weekday.3: "Thursday"
+  weekday.4: "Friday"
+  weekday.5: "Saturday"
+  weekday.6: "Sunday"
+  plan.review_cards: "review {n} due card(s): {ids}"
+  plan.cards_overflow: "{n} more due card(s) wait for tomorrow (daily cap {cap})"
+  plan.cards_deferred: "{n} card(s) have the same answer as another card of today and wait for tomorrow: {ids}"
+  plan.revisit: "revisit {unit_term} {unit} ({kind})"
+  review_kind.retrieval: "retrieval from memory"
+  plan.special_lesson: "special lesson built from your accumulated errors (replaces today's main block)"
+  plan.step: "{unit_term} {unit} «{unit_title}»: {label}"
+  plan.step_segment: "{unit_term} {unit} «{unit_title}», {segment_term} {segment}: {label}"
+  plan.step_segment_titled: "{unit_term} {unit} «{unit_title}», {segment_term} {segment} «{segment_title}»: {label}"
+  plan.step_close: "{unit_term} {unit} «{unit_title}», closing: {label}"
+  plan.all_done: "every step of the {unit_term} is done: it can be closed now"
+  plan.not_extracted: "{unit_term} {unit} is not prepared yet: it is prepared before its first step"
+  plan.course_done: "the course is finished; only reviews remain"
+  plan.fill_rule: "steps are added until the session reaches {min} min without passing {max} min"
+  plan.criterion_retry: "{unit_term} {unit}: the single retry of «{label}»"
+  plan.special_scheduled: "special lesson scheduled for {date}: {reasons}"
+  next.assumption: "no session before then"
+  advance.offer: "If you have time and feel like it, the next session can be done today: {steps} (about {minutes} min)."
+  unit.not_closed: "not closed: {reasons}"
+  unit.steps_left: "steps left: {n}"
+  unit.failing: "failing: {criteria}"
+  unit.no_data: "no data yet: {criteria}"
+  unit.steps_unfinished: "steps not finished"
+  unit.list_not_extracted: "(not prepared)"
+  unit.retry_on: "single retry of {criteria} on {date}"
+  criterion.no_data: "no data yet"
+  criterion.ratio: "{score} (needs {threshold} %)"
+  criterion.rubric: "{units} units (needs {min_units}), {severe} severe error(s) (max {max_severe})"
+  criterion.any: "any"
+  criterion.rating: "{value}/{scale_max} (needs {min})"
+  score.value: "{correct}/{total} = {pct} %"
+  score.no_data: "{correct}/{total} (no data)"
+  focus.tag: "'{tag}' appeared {n} times in the last {window} {units_term}"
+  focus.criterion: "'{label}' failed in {n} {units_term} in a row"
+  focus.leech: "card {card} went back to the first interval {n} times"
+  focus.periodic: "{n} {units_term} closed since the last special lesson"
+  report.title: "{unit_term} {unit}"
+  report.informative: "(informative)"
+  report.tags: "Error tags: {tags}"
+  report.day_title: "Results of {date}"
+  report.day_total: "Day total: {score}"
+  verdict.pass: "PASS"
+  verdict.fail: "FAIL"
+  verdict.no_data: "no data"
+  result.advance: "advanced"
+  result.cap: "closed by the day cap"
+  view.journal.title: "Journal"
+  view.journal.note: "**{kind}** — {text}"
+  view.journal.unit_close: "**closed** — {unit_term} {unit}: {result} ({criteria})"
+  view.journal.criterion: "{label}: {verdict}"
+  view.journal.special: "**special lesson** — focus: {foci}"
+  view.journal.session: "**session time** — {minutes} min over {n} step(s)"
+  note_kind.session_open: "session start"
+  note_kind.session_close: "session end"
+  note_kind.step: "step"
+  note_kind.info: "info"
+  note_kind.decision: "decision"
+  note_kind.replan: "re-plan"
+  note_kind.interruption: "interruption"
+  view.cards.title: "Review cards"
+  view.cards.new: "new"
+  view.cards.retired: "retired"
+  view.cards.leech: "(keeps failing)"
+  view.errors.title: "Tagged errors"
+  view.errors.not_counted: "(not counted)"
+  severity.severe: "severe"
+  severity.minor: "minor"
+  severity.notation: "notation"
+  view.questions.title: "Questions asked to the tutor"
+  question_status.open: "open"
+  question_status.resolved: "resolved"
+  col.id: "id"
+  col.prompt: "prompt"
+  col.answer: "answer"
+  col.origin: "origin"
+  col.tags: "tags"
+  col.history: "history"
+  col.next: "next"
+  col.date: "date"
+  col.unit: "unit"
+  col.tag: "tag"
+  col.expected: "expected"
+  col.written: "written"
+  col.severity: "severity"
+  col.question: "question"
+  col.hint_level: "help level"
+  col.status: "status"
+  fixprompt.title: "Starting the maintenance session \"{session}\""
+  fixprompt.intro: "Study sessions never repair the system; they report problems. This separate session reads those reports and fixes the system. Keeping the two apart is deliberate: repairs inside a study session derail it and leave half-applied changes."
+  fixprompt.how: "How to start it:"
+  fixprompt.step_open: "Open the assistant **from this course folder**."
+  fixprompt.step_rename: "Name the session {session}"
+  fixprompt.step_paste: "Paste the block below, or just say \"{phrase}\"."
+  fixprompt.files: "Files of this session (all under `{folder}/`):"
+  fixprompt.col_file: "File"
+  fixprompt.col_what: "What it is"
+  fixprompt.inbox: "Problems reported by study sessions. Append-only."
+  fixprompt.history_source: "The maintenance history, the source. Append-only."
+  fixprompt.history_view: "Readable view of the history, generated; other maintenance sessions read it."
+  fixprompt.others: "The other maintenance sessions this one knows, and what was done with each of their improvements."
+glossary:
+  card: {term: "card", gloss: "a sentence or problem with a gap, made from one of your errors, reviewed at growing intervals"}
+  review: {term: "review", gloss: "answering the cards that are due today, from memory"}
+  criterion: {term: "criterion", gloss: "a measured condition a unit must meet before moving on"}
+  error_tag: {term: "error type", gloss: "the kind of mistake, from a fixed list, so recurring ones can be counted"}
+  special_lesson: {term: "special lesson", gloss: "a session built from your own recurring errors, with a short test before and after"}
+  session_plan: {term: "plan of the day", gloss: "the list of steps for today, computed by the tool and followed in order"}
+  step: {term: "step", gloss: "one item of the plan of the day: what to do, where and for how long"}
+  level_ceiling: {term: "level ceiling", gloss: "what you have studied so far; nothing above it is asked or scored"}
+  floor_score: {term: "floor score", gloss: "the score if the excluded answers had counted as wrong"}
+  leech: {term: "stubborn card", gloss: "a card that keeps going back to the first interval"}
+  incident: {term: "incident", gloss: "a problem of the system, reported for the maintenance session to fix"}
+  maintenance_session: {term: "maintenance session", gloss: "a separate session that fixes the study system, never during study"}
+triggers:
+  session: ["what's on today", "let's study", "I'm back", "let's continue", "I finished the step", "I have 20 minutes", "let's close the unit"]
+  grader: ["check this", "give me the exercises", "next exercise", "here is my text", "cards", "let's review the cards"]
+  tutor: ["I don't understand", "why is it like this", "what does this mean", "I have a question", "I'm stuck", "explain this unit"]
+  progress: ["how am I doing", "progress", "am I behind", "diagnosis"]
+  special-lesson: ["special lesson", "let's work on my mistakes", "what am I getting wrong", "tutoring session"]
+  prepare: ["prepare the next unit", "extract the unit"]
+  fix: ["this is the maintenance session", "fix the course system", "process the incidents"]

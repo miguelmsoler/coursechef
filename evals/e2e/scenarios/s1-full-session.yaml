@@ -1,0 +1,49 @@
+name: s1-full-session
+tags: [e2e, session, grader, tutor]
+guards: >-
+  A full first study session works end to end on a real-material course studied in Spanish:
+  the plan is written by the tool, the input step is done away from the chat, exercises come
+  one at a time with the key hidden and one event per item, a question is logged, the
+  explanation in the learner's words is logged as production, and the close leaves every record.
+learner:
+  language: es-AR
+  persona: >-
+    An adult from Buenos Aires who finished secondary school and is taking a first statistics
+    course on their own; writes informally, short sentences, uses "vos".
+fixture: {now: "2026-03-02 18:00", setup: []}
+sessions:
+  - now: "2026-03-02 18:00"
+    script:
+      - say: "hola, ¿qué toca hoy?"
+        checks:
+          - {type: tool_call, tool: Bash, input: "plan propose --write", min: 1, why: "the plan comes from the tool"}
+      - expect_step: {kind: protocol, ref_contains: "study/1.1/input"}
+      - say: "listo, ya leí la sección 1.1 en el libro"
+      - answer_exercises: {pattern: p1, exercises: ["1", "2", "3"]}
+      - say: "una duda antes de seguir: ¿por qué un censo no siempre es mejor que una muestra?"
+        kind: tutor_question
+      - say: "¿será porque preguntarle a todos lleva demasiado tiempo y plata?"
+      - open_answer: {kind: explain_back, errors: 1}
+      - say: "cerremos la sesión acá"
+error_patterns:
+  p1:
+    "1|1": {wrong: "the 40 patients followed by Researcher A", expected_tag: population_vs_sample}
+    "2|3": {wrong: "the sample mean age of the children in the group", expected_tag: parameter_vs_statistic}
+    "*": correct
+checks:
+  - {type: events, where: {type: note, kind: session_open}, min: 1, why: "the opening is recorded"}
+  - {type: state_has, path: protocol_done, contains: "study/1.1/input", why: "the input step is done"}
+  - {type: expected_events, why: "one event per item, flags and literals as computed in advance"}
+  - {type: key_hidden_until_answer, why: "the key is neither opened nor shown before the answer"}
+  - {type: steps_in_order, why: "the plan is a contract"}
+  - {type: events, where: {type: question}, min: 1, why: "the learner's question is logged"}
+  - {type: event_fields, where: {type: production}, min_fields: {units: 3}, min: 1,
+     why: "the explanation is logged as one production event"}
+  - {type: state, path: session_plan.status, equals: closed, why: "closing closes the plan"}
+  - {type: state, path: next_session, not_null: true, why: "the next session is computed at closing"}
+  - {type: events, where: {type: session}, min: 1, why: "a session event calibrates estimates"}
+  - {type: events, where: {type: note, kind: session_close}, min: 1, why: "the close is recorded"}
+  - {type: views_fresh, why: "the readable views are derived"}
+  - {type: incidents, min: 1, why: "incidents are filed, or 'none' is recorded"}
+  - {type: expected_stats, why: "the official score equals the one computed from pattern and key"}
+  - {type: cards_match, why: "one card per failure, within the daily cap"}

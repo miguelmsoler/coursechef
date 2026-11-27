@@ -1,0 +1,11 @@
+1
+00:00:01,000 --> 00:00:04,000
+A function assigns to each input
+
+2
+00:00:04,000 --> 00:00:07,500
+exactly one output.
+
+3
+00:00:12,000 --> 00:00:16,000
+We call it injective when different inputs give different outputs.

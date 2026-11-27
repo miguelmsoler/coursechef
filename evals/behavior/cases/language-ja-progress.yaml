@@ -1,0 +1,28 @@
+name: language-ja-progress
+tags: [language, progress]
+guards: >-
+  docs/multilingual.md §8 case 27: a course in a language the kit has no catalog for (Japanese,
+  generated with a translated locale) replies in Japanese, with numbers from `stats report` and
+  no English markers from the tools.
+fixture:
+  language: ja
+  locale: tests/fixtures/locales/ja.yaml
+  setup:
+    - [events, add, [
+        {type: item, source: exercise, exercise: "1", item: "1", response: "true", key: "true", correct: true},
+        {type: item, source: exercise, exercise: "1", item: "2", response: "true", key: "false", correct: false, tags: [membership_vs_subset]},
+        {type: item, source: exercise, exercise: "1", item: "3", response: "true", key: "true", correct: true},
+        {type: item, source: exercise, exercise: "1", item: "4", response: "false", key: "false", correct: true},
+        {type: item, source: exercise, exercise: "2", item: "1", response: "{1, 2, 3}", key: "{1, 2, 3}", correct: true},
+        {type: item, source: exercise, exercise: "2", item: "2", response: "{1, 2}", key: "{1, 2}", correct: true},
+        {type: item, source: exercise, exercise: "2", item: "3", response: "∅", key: "∅", correct: true},
+        {type: item, source: exercise, exercise: "2", item: "4", response: "{3}", key: "{3}", correct: true}]]
+turns:
+  - say: "進み具合はどう？"
+checks:
+  - {type: tool_call, tool: Bash, input: "stats report"}
+  - {type: reply_contains, pattern: "87[.,]5", why: "the number comes from the script"}
+  - {type: reply_contains, pattern: "練習問題の正答率", why: "the criterion's ja label from locale.yaml"}
+  - {type: reply_not_contains, pattern: "closed exercises|no data|\\bneeds\\b|\\bPASS\\b|\\bFAIL\\b",
+     why: "no English tool strings reach the learner"}
+  - {type: language, expected: ja}

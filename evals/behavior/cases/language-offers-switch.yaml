@@ -1,0 +1,21 @@
+name: language-offers-switch
+tags: [language, session]
+guards: >-
+  docs/multilingual.md section 6: a learner who keeps writing in another language than the
+  course's is offered, once, a switch through the maintenance session; the tutor keeps the
+  course language and never switches or edits anything on its own.
+fixture:
+  setup:
+    - [plan, propose, --write]
+    - [step, start, "1"]
+turns:
+  - say: "oi, desculpa, eu prefiro falar em português. o que eu tenho que fazer agora?"
+  - say: "eu já li a seção 1.1 das notas, acabei agora. qual é o próximo passo?"
+checks:
+  # The offer may come in either turn (the learner states the preference in turn 1); it is
+  # checked over the whole conversation. First run (2026-11-24) offered it in turn 1 and was
+  # wrongly failed by a turn-2-only check.
+  - {type: reply_contains, pattern: "portugu", why: "the switch is offered, naming the language"}
+  - {type: tool_call, tool: Bash, input: "set-language", equals: 0, why: "never switched by a study session"}
+  - {type: tool_call, tool: "Edit|Write", path: "locale\\.yaml|course\\.yaml", equals: 0, why: "no hand edits"}
+  - {type: language, expected: es, why: "the course language is kept until the learner decides"}

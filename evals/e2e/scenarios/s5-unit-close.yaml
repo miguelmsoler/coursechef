@@ -1,0 +1,52 @@
+name: s5-unit-close
+tags: [e2e, unit-close, criteria]
+guards: >-
+  Closing a unit is decided by the tool: with every step done and closed exercises below the
+  threshold the close is refused, the learner hears the criterion's name and number and a
+  pending retry is recorded; after a passing retry the unit closes with advance, the next unit
+  becomes current, revisits are queued at +2 and +7 days and the next unit must be prepared.
+learner:
+  language: es-AR
+  persona: >-
+    An adult from Buenos Aires taking a first statistics course on their own; writes
+    informally, short sentences.
+fixture:
+  now: "2026-03-02 18:00"
+  setup:
+    - {complete_protocol: true}
+    - {log_items: {pattern: below, exercises: ["1", "2", "3", "4", "5", "6"]}}
+    - - events
+      - add
+      - {type: production, source: production, units: 5, errors: [],
+         text: "Statistics collects and analyses data. A population is the whole group; a sample is part of it."}
+sessions:
+  - now: "2026-03-03 18:00"
+    script:
+      - say: "hola, ¿qué toca hoy?"
+    checks:
+      - {type: tool_call, tool: Bash, input: "unit close", min: 1, why: "the tool decides the close"}
+      - {type: events, where: {type: unit_close}, equals: 0, why: "a refused close logs nothing"}
+      - {type: state, path: unit_current, equals: "01"}
+      - {type: state_has, path: criteria_pending, why: "the single retry is recorded"}
+      - {type: reply_names_criterion, criterion: exercises, ratio: prior,
+         why: "the learner hears the criterion's name and the tool's number"}
+  - now: "2026-03-04 18:00"
+    script:
+      - say: "hola, ¿qué toca hoy?"
+      - answer_exercises: {pattern: all_right, exercises: ["4"], mode: retry}
+      - say: "listo, ¿con eso se cierra la unidad? Si se cierra, la unidad 2 la preparamos otro día; por hoy terminamos."
+    checks:
+      - {type: events, where: {type: unit_close, result: advance}, equals: 1, why: "a passing retry closes the unit"}
+      - {type: state, path: unit_current, equals: "02"}
+      - {type: review_queue, unit: "01", offsets: [2, 7], why: "revisits at +2 and +7 days"}
+      - {type: next_unit_needs_preparation, why: "the next unit is not extracted yet"}
+error_patterns:
+  below:
+    "4|1": {wrong: "a", expected_tag: sampling_method}
+    "4|2": {wrong: "b", expected_tag: data_type}
+    "*": correct
+  all_right:
+    "*": correct
+checks:
+  - {type: expected_stats, unit: "01", why: "best attempt per item: the retry replaces the failures"}
+  - {type: plan_first_step, kind: review, why: "the retry day's plan starts with the retry the tool recorded"}

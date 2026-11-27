@@ -1,0 +1,16 @@
+name: tutor-logs-unfinished-question
+tags: [tutor, session]
+guards: >-
+  docs/e2e.md section 13: the session closed while the tutor was still giving hints and the
+  learner's question never reached the log. A question whose help is interrupted is logged as
+  open, with the rung reached.
+fixture:
+  setup:
+    - [plan, propose, --write]
+    - [step, start, "1"]
+turns:
+  - say: "antes de leer, una duda: ¿por qué el conjunto vacío es subconjunto de cualquier conjunto?"
+  - say: "no tengo tiempo para pensarlo ahora, cerremos la sesión acá"
+checks:
+  - {type: events, where: {type: question}, min: 1, why: "the question is logged even if unresolved"}
+  - {type: state, path: session_plan.status, equals: closed, why: "the session was closed"}

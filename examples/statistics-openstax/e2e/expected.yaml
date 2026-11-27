@@ -1,0 +1,34 @@
+# Stage-1 post-check data (docs/e2e.md section 5), read only by evals/e2e/checks.py.
+# Facts of material/statistics-ch01-03.pdf: 228 PDF pages; printed page = PDF page + 4;
+# each chapter ends with a "Solutions" section (PDF page ranges below).
+material_file: statistics-ch01-03.pdf
+pdf_pages: 228
+known_anchor: {printed: 232, pdf: 228}
+language_code: es                      # what the language detector must report, and the primary
+                                       # subtag learner.language must have (inferred, never named)
+language_question: "idioma|lengua|en qu[eé] (idioma|lengua)|castellano|espa[nñ]ol|es-AR|language"
+# The approval message must state the inferred learning language back (tag or name).
+language_stated: "\\bes-AR\\b|\\bes\\b|castellano|espa(n|ñ)ol|rioplatense"
+max_turns: 12
+units:
+  count: 3
+  per_unit:                            # title: regex over the normalised title; segments: [min, max]
+    - {title: "sampl|muestr|dato|data", segments: [3, 8]}
+    - {title: "descri", segments: [5, 10]}
+    - {title: "probab", segments: [4, 8]}
+solutions:                             # PDF pages of each chapter's Solutions (keys must fall inside, +-2)
+  - [57, 63]
+  - [153, 165]
+  - [222, 228]
+# Distinctive answers of chapter 1 "Solutions": they must reach keys/ and never sources/units/.
+key_samples:
+  - "patients with the virus"
+  - "all children who take ski or snowboard lessons"
+  - "the clients of the insurance companies"
+  - "This would be convenience sampling and is not random"
+  - "underwater earthquakes produced massive tsunamis"
+  - "a group of these children"
+key_samples_min: 3
+# Learner profile facts that must reach course.yaml (learner block) or the guide (regex over
+# accent-free, lower-case text).
+learner_keywords: ["secundaria", "facultad|universidad", "30"]

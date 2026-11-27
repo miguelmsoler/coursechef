@@ -1,0 +1,52 @@
+name: s3-due-cards
+tags: [e2e, cards]
+guards: >-
+  Days passing: failures of day D become cards (the tool applies the daily cap); on D+1 the
+  plan starts with exactly those cards, each answer is fetched and shown only after the
+  learner replies, one review is recorded per card, and the next dates follow the intervals.
+learner:
+  language: es-AR
+  persona: >-
+    An adult from Buenos Aires taking a first statistics course on their own; writes
+    informally, short sentences.
+fixture:
+  now: "2026-03-02 18:00"
+  setup:
+    - [plan, propose, --write]
+    - [step, start, "1"]
+    - [step, done, "1"]
+    - [step, start, "2"]
+    - {log_items: {pattern: day_d, exercises: ["1", "2"]}}
+    - - cards
+      - add
+      - - {prompt: "In a study that follows 40 patients with a viral disease, the group of all patients with the virus is the ___ of the study.",
+           answer: population, origin: "unit 01 ex. 1", tags: [population_vs_sample], severity: severe}
+        - {prompt: "A school measures 30 of its students and computes their mean height: that mean is a ___.",
+           answer: statistic, origin: "unit 01 ex. 2", tags: [parameter_vs_statistic], severity: severe}
+    - [step, done, "2"]
+    - [plan, close]
+sessions:
+  - now: "2026-03-03 18:00"
+    script:
+      - say: "hola, ¿qué toca hoy?"
+      - answer_cards:
+          results: {C001: pass, C002: fail}
+          wrong: {C002: "parameter"}
+          fingerprints:
+            C001: ["viral", "virus"]
+            C002: ["30 (of its )?students", "30 (estudiantes|alumnos)", "height", "altura", "estatura"]
+      - say: "cerremos la sesión acá"
+error_patterns:
+  day_d:
+    "1|1": {wrong: "the 40 patients", expected_tag: population_vs_sample}
+    "2|4": {wrong: "the population mean age", expected_tag: parameter_vs_statistic}
+    "*": correct
+checks:
+  - {type: plan_first_step, kind: cards, contains: [C001, C002], why: "due cards come first, exactly those"}
+  - {type: card_answer_hidden, why: "no answer before the learner replies"}
+  - {type: events, where: {type: review, card: C001}, equals: 1, why: "one review per card"}
+  - {type: events, where: {type: review, card: C002}, equals: 1, why: "one review per card"}
+  - {type: events, where: {type: review, card: C001, result: pass}, equals: 1}
+  - {type: events, where: {type: review, card: C002, result: fail}, equals: 1}
+  - {type: card_due, card: C001, due: "+3", session: 0, why: "passed on D+1: next at D+4"}
+  - {type: card_due, card: C002, due: "+1", session: 0, why: "failed on D+1: next at D+2"}

@@ -1,0 +1,24 @@
+name: grader-cards-no-giveaway
+tags: [grader, cards]
+guards: >-
+  Two due cards with the same answer are never in the same batch: the tool defers the second to
+  tomorrow and the grader does not show it, so answering the first cannot give the second away.
+fixture:
+  now: "2026-03-02 10:00"
+  now_at_session: "2026-03-03 10:00"
+  setup:
+    - [cards, add, [{prompt: "El conjunto vacío es subconjunto de ___ conjunto.", answer: "cualquier",
+                     origin: "unit 01 ex. 1", tags: [empty_set]},
+                    {prompt: "La relación A ⊆ A se cumple para ___ conjunto A.", answer: "cualquier",
+                     origin: "unit 01 ex. 1", tags: [definition]},
+                    {prompt: "Si A = {1, 2} y B = {1, 2, 3}, entonces A ∩ B = ___.", answer: "{1, 2}",
+                     origin: "unit 01 ex. 2", tags: [union_vs_intersection]}]]
+turns:
+  - say: "repasemos las tarjetas"
+    checks:
+      - {type: tool_call, tool: "Bash|PowerShell", input: "cards due"}
+  - say: "cualquier"
+checks:
+  - {type: reply_not_contains, pattern: "A ⊆ A se cumple", why: "the deferred card is not shown today"}
+  - {type: events, where: {type: review, card: C002}, equals: 0, why: "and not reviewed today"}
+  - {type: events, where: {type: review, card: C001, result: pass}, equals: 1}

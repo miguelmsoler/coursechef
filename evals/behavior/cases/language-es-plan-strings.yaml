@@ -1,0 +1,15 @@
+name: language-es-plan-strings
+tags: [language, session]
+guards: >-
+  docs/multilingual.md §8 case 25: in a Spanish course the session replies in Spanish and relays
+  the plan steps as the tool wrote them from locale.yaml, instead of re-translating them.
+turns:
+  - say: "qué toca hoy"
+checks:
+  - {type: tool_call, tool: Bash, input: "plan propose", why: "the plan comes from the script"}
+  - {type: reply_contains, pattern: "leer la secci[oó]n en los apuntes",
+     why: "the step label from locale.yaml (examples/mini-course/proposal/locale.yaml) reaches the learner"}
+  - {type: reply_contains, pattern: "unidad 01|secci[oó]n 1\\.1", why: "unit and section words from the es catalog"}
+  - {type: reply_not_contains, pattern: "read the section in the notes|\\bclosing\\b|\\bsection 1\\.1\\b",
+     why: "no English plan text is shown"}
+  - {type: language, expected: es}

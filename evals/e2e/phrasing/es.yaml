@@ -1,0 +1,4 @@
+# Fixed phrasing of the scripted learner in Spanish. Placeholders: {exercise}, {item}, {answer}.
+exercise_header: "Ejercicio {exercise}:"
+item_line: "{item}. {answer}"
+card_answer: "{answer}"

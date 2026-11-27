@@ -1,0 +1,145 @@
+# Test fixture: a complete Japanese locale for the mini course (a language the kit ships no
+# catalog for), as the generator would write it. Non-Latin script with no spaces.
+language: ja
+messages:
+  meta.language_name: "日本語"
+  num.decimal: "."
+  weekday.0: "月曜日"
+  weekday.1: "火曜日"
+  weekday.2: "水曜日"
+  weekday.3: "木曜日"
+  weekday.4: "金曜日"
+  weekday.5: "土曜日"
+  weekday.6: "日曜日"
+  plan.review_cards: "期限のカード{n}枚を復習する：{ids}"
+  plan.cards_overflow: "期限のカードがあと{n}枚、明日に回ります（1日の上限 {cap}）"
+  plan.cards_deferred: "今日の別のカードと答えが同じカード{n}枚は明日に回ります：{ids}"
+  plan.revisit: "{unit_term}{unit}をもう一度扱う（{kind}）"
+  review_kind.retrieval: "記憶からの想起"
+  plan.special_lesson: "これまでの誤りから作った特別レッスン（今日のメインの代わり）"
+  plan.step: "{unit_term}{unit}「{unit_title}」：{label}"
+  plan.step_segment: "{unit_term}{unit}「{unit_title}」、{segment_term}{segment}：{label}"
+  plan.step_segment_titled: "{unit_term}{unit}「{unit_title}」、{segment_term}{segment}「{segment_title}」：{label}"
+  plan.step_close: "{unit_term}{unit}「{unit_title}」、まとめ：{label}"
+  plan.all_done: "この{unit_term}のステップはすべて終わりました。締めくくれます"
+  plan.not_extracted: "{unit_term}{unit}はまだ準備されていません。最初のステップの前に準備します"
+  plan.course_done: "コースは終わりました。残りは復習だけです"
+  plan.fill_rule: "セッションが{min}分に達し、{max}分を超えないところまでステップを加えます"
+  plan.criterion_retry: "{unit_term} {unit}：「{label}」の再挑戦（1回のみ）"
+  plan.special_scheduled: "特別レッスンを{date}に予定しました：{reasons}"
+  next.assumption: "それまでセッションなし"
+  advance.offer: "時間と余裕があれば、次のセッションを今日このまま行うこともできます：{steps}（約{minutes}分）。"
+  unit.not_closed: "まだ締めくくれません：{reasons}"
+  unit.steps_left: "残りのステップ：{n}"
+  unit.failing: "未達成：{criteria}"
+  unit.no_data: "まだデータなし：{criteria}"
+  unit.steps_unfinished: "終わっていないステップ"
+  unit.list_not_extracted: "（未準備）"
+  unit.retry_on: "{criteria}の再挑戦は{date}（1回のみ）"
+  criterion.no_data: "まだデータなし"
+  criterion.ratio: "{score}（必要：{threshold} %）"
+  criterion.rubric: "{units}単位（必要：{min_units}）、重大な誤り{severe}個（最大：{max_severe}）"
+  criterion.any: "制限なし"
+  criterion.rating: "{value}/{scale_max}（必要：{min}）"
+  score.value: "{correct}/{total} = {pct} %"
+  score.no_data: "{correct}/{total}（データなし）"
+  focus.tag: "「{tag}」が直近の{window}{units_term}で{n}回出ました"
+  focus.criterion: "「{label}」が{n}回続けて{units_term}の締めくくりで未達成でした"
+  focus.leech: "カード{card}は{n}回、最初の間隔に戻りました"
+  focus.periodic: "前回の特別レッスンから締めくくった{units_term}：{n}"
+  report.title: "{unit_term}{unit}"
+  report.informative: "（参考）"
+  report.tags: "誤りの種類：{tags}"
+  report.day_title: "{date}の結果"
+  report.day_total: "1日の合計：{score}"
+  verdict.pass: "達成"
+  verdict.fail: "未達成"
+  verdict.no_data: "データなし"
+  result.advance: "基準を満たした"
+  result.cap: "日数の上限で締めくくり"
+  view.journal.title: "学習日誌"
+  view.journal.note: "**{kind}** — {text}"
+  view.journal.unit_close: "**締めくくり** — {unit_term}{unit}：{result}（{criteria}）"
+  view.journal.criterion: "{label}：{verdict}"
+  view.journal.special: "**特別レッスン** — 重点：{foci}"
+  view.journal.session: "**学習時間** — {n}ステップで{minutes}分"
+  note_kind.session_open: "セッション開始"
+  note_kind.session_close: "セッション終了"
+  note_kind.step: "ステップ"
+  note_kind.info: "情報"
+  note_kind.decision: "決定"
+  note_kind.replan: "計画の変更"
+  note_kind.interruption: "中断"
+  view.cards.title: "復習カード"
+  view.cards.new: "新規"
+  view.cards.retired: "卒業"
+  view.cards.leech: "（定着しにくい）"
+  view.errors.title: "種類別の誤り"
+  view.errors.not_counted: "（数えない）"
+  severity.severe: "重大"
+  severity.minor: "軽微"
+  severity.notation: "表記"
+  view.questions.title: "チューターへの質問"
+  question_status.open: "未解決"
+  question_status.resolved: "解決済み"
+  col.id: "ID"
+  col.prompt: "問題"
+  col.answer: "答え"
+  col.origin: "出典"
+  col.tags: "種類"
+  col.history: "履歴"
+  col.next: "次回"
+  col.date: "日付"
+  col.unit: "単元"
+  col.tag: "種類"
+  col.expected: "正解"
+  col.written: "解答"
+  col.severity: "重さ"
+  col.question: "質問"
+  col.hint_level: "ヒントの段階"
+  col.status: "状態"
+  fixprompt.title: "メンテナンスセッション「{session}」の始め方"
+  fixprompt.intro: "学習セッションはシステムを直しません。問題を報告するだけです。この別のセッションが報告を読み、システムを直します。分けるのは意図的です。学習中の修正は学習を脱線させ、中途半端な変更を残します。"
+  fixprompt.how: "始め方："
+  fixprompt.step_open: "**このコースのフォルダーから**アシスタントを開きます。"
+  fixprompt.step_rename: "セッションに{session}という名前を付けます"
+  fixprompt.step_paste: "下のブロックを貼り付けるか、「{phrase}」と言うだけで構いません。"
+  fixprompt.files: "このセッションのファイル（すべて `{folder}/` の中）："
+  fixprompt.col_file: "ファイル"
+  fixprompt.col_what: "内容"
+  fixprompt.inbox: "学習セッションが報告した問題。追記のみ。"
+  fixprompt.history_source: "メンテナンス履歴の元データ。追記のみ。"
+  fixprompt.history_view: "履歴の読みやすい版（自動生成）。ほかのメンテナンスセッションが読みます。"
+  fixprompt.others: "知っているほかのメンテナンスセッションと、その改善それぞれへの対応。"
+labels:
+  terms:
+    unit: {singular: "単元", plural: "単元"}
+    segment: {singular: "節", plural: "節"}
+  criteria:
+    exercises: "練習問題の正答率"
+    explain_back: "自分の言葉での説明"
+  protocol:
+    study.input: "説明の前に、ノートでその節を読む"
+    study.exercises: "その節の練習問題を一問ずつ、その場で採点"
+    close.explain_back: "単元の内容を記憶から自分の言葉で説明する"
+glossary:
+  card: {term: "カード", gloss: "自分の誤りから作った、空欄のある文や問題。間隔をあけて復習します"}
+  review: {term: "復習", gloss: "今日が期限のカードに記憶だけで答えること"}
+  criterion: {term: "基準", gloss: "次へ進む前に単元が満たすべき、測れる条件"}
+  error_tag: {term: "誤りの種類", gloss: "決まった一覧から選ぶ誤りの分類。繰り返す誤りを数えるため"}
+  special_lesson: {term: "特別レッスン", gloss: "繰り返す自分の誤りから作るセッション。前後に短いテストがあります"}
+  session_plan: {term: "今日の計画", gloss: "ツールが計算した今日のステップの一覧。順番どおりに進めます"}
+  step: {term: "ステップ", gloss: "今日の計画の一項目。何を、どこで、何分するか"}
+  level_ceiling: {term: "レベルの上限", gloss: "ここまでに学んだこと。それを超えることは出題も採点もしません"}
+  floor_score: {term: "最低スコア", gloss: "除外した解答を誤りとして数えた場合のスコア"}
+  leech: {term: "定着しにくいカード", gloss: "何度も最初の間隔に戻ってしまうカード"}
+  incident: {term: "不具合報告", gloss: "システムの問題。メンテナンスセッションが直すために報告します"}
+  maintenance_session: {term: "メンテナンスセッション", gloss: "学習とは別に、学習システムを直すセッション"}
+triggers:
+  session: ["今日は何をする", "勉強を始めよう", "戻りました", "続けよう", "ステップが終わった"]
+  grader: ["採点して", "練習問題をください", "次の問題", "カードを復習しよう"]
+  tutor: ["わかりません", "どうしてこうなるの", "これはどういう意味", "質問があります"]
+  progress: ["進み具合はどう", "進捗", "遅れている？"]
+  special-lesson: ["特別レッスン", "間違いを練習したい"]
+  prepare: ["次の単元を準備して"]
+  fix: ["これはメンテナンスセッションです", "コースのシステムを直して"]

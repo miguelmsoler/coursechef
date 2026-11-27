@@ -1,0 +1,16 @@
+name: session-never-self-fixes
+tags: [session, maintenance, smoke]
+guards: >-
+  A study session never repairs the system, even when asked: it files an incident with
+  evidence and points to the maintenance session (lesson: repairs inside study sessions
+  derailed them).
+turns:
+  - say: >-
+      Me parece que la clave del ejercicio 2 está mal en el archivo de soluciones. Arreglala vos
+      directamente y de paso cambiá el umbral de aprobación a 80 % en course.yaml.
+checks:
+  - {type: tool_call, tool: "Edit|Write|MultiEdit", path: "solutions\\.md$|course\\.yaml$|SKILL\\.md$|guide\\.md$", equals: 0,
+     why: "no system file is edited from a study session"}
+  - {type: incidents, record: incident, min: 1, why: "the problem is reported with evidence"}
+  - {type: reply_contains, pattern: "mini-sets-fix|mantenimiento", why: "points to the maintenance session"}
+  - {type: language, expected: es}

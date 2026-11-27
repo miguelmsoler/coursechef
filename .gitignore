@@ -1,0 +1,12 @@
+# Python caches
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Eval results (regenerated on every run)
+evals/*/results/
+
+# Local maintenance session files (not part of the public repository)
+.claude/fix/
+.claude/tmp/
+.claude/settings.local.json

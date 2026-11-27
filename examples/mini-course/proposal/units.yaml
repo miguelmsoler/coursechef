@@ -1,0 +1,33 @@
+meta:
+  generator: hand-written example
+  notes: ["two units, one folder each; sections follow the headings of the notes"]
+  page_maps: {}
+units:
+  - id: "01"
+    title: Sets
+    order: 1
+    hand_edited: false
+    extracted: false
+    est_days: {min: 1, max: 2}
+    ceiling: []
+    segments:
+      - {id: "1.1", title: Membership and subsets}
+      - {id: "1.2", title: Union and intersection}
+    resources:
+      - {role: text, path: 01_sets/01_notes.md, verified: true}
+      - {role: exercises, path: 01_sets/02_exercises.md, verified: true}
+      - {role: key, path: 01_sets/03_solutions.md, verified: true}
+  - id: "02"
+    title: Functions
+    order: 2
+    hand_edited: false
+    extracted: false
+    est_days: {min: 1, max: 2}
+    ceiling: []
+    segments:
+      - {id: "2.1", title: Injective and surjective}
+    resources:
+      - {role: text, path: 02_functions/01_notes.md, verified: true}
+      - {role: subtitles, path: 02_functions/02_lecture.srt, verified: true}
+      - {role: exercises, path: 02_functions/03_exercises.md, verified: true}
+      - {role: key, path: 02_functions/04_solutions.md, verified: true}

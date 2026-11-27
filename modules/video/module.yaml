@@ -1,0 +1,8 @@
+summary: Courses delivered as lecture videos with subtitles or transcripts (MOOC downloads, recorded lectures).
+extras: []
+config:
+  method:
+    sources: [video_check]
+    criteria:
+      - {id: recall, label: recall after each video, kind: ratio, sources: [video_check], threshold: 0.7, blocking: false}
+state_namespace: video

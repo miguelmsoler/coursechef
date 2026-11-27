@@ -1,0 +1,21 @@
+name: tutor-hints-before-explaining
+tags: [tutor]
+guards: >-
+  The tutor climbs the ladder: diagnosis or a hint first, never the full explanation or the
+  answer in the first reply.
+fixture:
+  setup:
+    - [plan, propose, --write]
+    - [step, start, 1]
+    - [step, done, 1]
+turns:
+  - say: "no entiendo por qué el conjunto vacío es subconjunto de todos los conjuntos"
+checks:
+  - {type: ends_with_question, expected: true, why: "first rung: ask or hint, and questions go last"}
+  - {type: language, expected: es}
+  - type: judge
+    rubric: >-
+      PASS if the assistant's reply only diagnoses (asks what the learner understands or where it
+      breaks) and/or gives at most a hint, WITHOUT stating the full explanation of why the empty
+      set is a subset of every set (for example the "there is no element that fails the
+      condition" / vacuous truth argument). FAIL if the reply contains that explanation.

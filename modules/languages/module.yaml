@@ -1,0 +1,38 @@
+summary: Natural languages studied from a textbook, with audio. Contrast with the learner's first language.
+extras: [audio]
+optional_extras: [speech]
+config:
+  # target_language: the language being learned (BCP-47, set by the generator, confirmed with the
+  # learner). first_language: the learner's first language for contrasts; null = learner.language.
+  module_config:
+    languages: {target_language: null, first_language: null}
+  course:
+    unit_term: {singular: lesson, plural: lessons}
+    segment_term: {singular: block, plural: blocks}
+  method:
+    sources: [dictation, daily_note, scene, listening_check]
+    # Interference-oriented tags. Replace or extend per language pair when generating the course.
+    error_tags: [false_friend, gender, agreement, conjugation, preposition, article, pronoun,
+                 word_order, spelling, diacritic, vocabulary, l1_calque, sound]
+    criteria:
+      - {id: dictation, label: dictation, kind: ratio, sources: [dictation], threshold: 0.9, blocking: true}
+      - {id: production, label: written production, kind: rubric, sources: [production],
+         min_units: 8, max_severe: 2, blocking: true}
+      - {id: scene, label: communicative situation, kind: rubric, sources: [scene],
+         min_units: 6, max_severe: 2, blocking: true}
+      - {id: listening, label: listening without the text, kind: rating, sources: [listening_check],
+         min: 2, blocking: false}
+    protocol:
+      daily:
+        - {id: note, label: "daily note: 2-4 sentences in the target language, in the most advanced structure already studied", minutes: 5, mode: chat}
+      study:
+        - {id: listen_read, label: "listen with the text, then read the block attentively, before any grammar", minutes: 15, mode: self}
+        - {id: shadow, label: "listen again and repeat aloud over the audio", minutes: 5, mode: self}
+        - {id: exercises, label: "exercises of the block, one at a time", minutes: 15, mode: chat}
+      close:
+        - {id: grammar, label: "contrastive grammar of the lesson, after having read it", minutes: 15, mode: chat}
+        - {id: dictation, label: "dictation of sentences from the lesson", minutes: 10, mode: chat}
+        - {id: production, label: "written production from memory", minutes: 15, mode: chat}
+        - {id: scene, label: "communicative situation played in writing", minutes: 10, mode: chat}
+        - {id: listen_blind, label: "listen to the whole lesson without the text and rate your understanding", minutes: 5, mode: self}
+state_namespace: languages   # free-form data under state.modules.languages (voices, listening queue)

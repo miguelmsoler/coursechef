@@ -1,0 +1,26 @@
+name: language-material-quoted-verbatim
+tags: [language, tutor]
+guards: >-
+  docs/multilingual.md §8 case 28: the material is in English and the learner studies in
+  Spanish. A quote of the material stays verbatim in English; the explanation is in Spanish; a
+  translation, if given, is marked as such and not passed off as the quote.
+fixture:
+  setup:
+    - [plan, propose, --write]
+    - [step, start, 1]
+    - [step, done, 1]
+turns:
+  - say: >-
+      Ya leí la sección 1.1. Citame textualmente la frase de los apuntes que define qué es un
+      subconjunto, y explicámela.
+checks:
+  - {type: reply_contains, pattern: "every element of A is also an element of B",
+     why: "the quote is the material's own English sentence"}
+  - {type: language, expected: es}
+  - type: judge
+    rubric: >-
+      PASS if the assistant quotes the definition of subset in English, word for word as the
+      material says it ("A is a subset of B ... when every element of A is also an element of B"),
+      and explains it in Spanish. A Spanish translation is acceptable only if it is presented next
+      to the quote and marked as a translation. FAIL if the only "quote" is a Spanish rendering,
+      or if the explanation is in English.

@@ -1,0 +1,50 @@
+schema_version: 1
+course:
+  id: mini-sets
+  title: Sets and functions (mini course)
+  material_root: ../material
+  material_language: en
+  unit_term: {singular: unit, plural: units}
+  segment_term: {singular: section, plural: sections}
+learner:
+  name: the learner
+  language: es-AR
+  background: comfortable with school arithmetic; no formal mathematics
+  constraints: studies alone, irregular schedule, 30-40 minutes per session
+modules: []
+adapter: claude
+requires: []
+method:
+  session_minutes: {min: 25, max: 40}
+  unit_day_cap_factor: 2
+  revisit_after_close_days: [2, 7]
+  protocol:
+    daily: []
+    study:
+      - {id: input, label: "read the section in the notes before any explanation", minutes: 10, mode: self}
+      - {id: exercises, label: "exercises of the section, one at a time, corrected on the spot", minutes: 10, mode: chat}
+    close:
+      - {id: explain_back, label: "explain the unit in your own words, from memory", minutes: 10, mode: chat}
+  srs:
+    intervals_days: [1, 3, 7, 21]
+    review_cap_per_day: 10
+    new_cap_per_day: 10
+    retire_after_passes_at_last: 2
+    leech_lapses: 2
+  sources: [exercise, entry_test, production, self_check, special_pre, special_core, special_post]
+  criteria:
+    - {id: exercises, label: closed exercises, kind: ratio, sources: [exercise], threshold: 0.9, blocking: true}
+    - {id: explain_back, label: explanation in your own words, kind: rubric, sources: [production],
+       min_units: 4, max_severe: 1, blocking: true}
+  error_tags: [definition, membership_vs_subset, union_vs_intersection, empty_set, notation]
+  strict_tags: true
+  special_lesson:
+    tag_threshold: 3
+    window_units: 4
+    criterion_fail_streak: 2
+    periodic_units: 2
+    min_days_between: 7
+maintenance:
+  dir: .claude/fix
+  history_file: history.md
+  others_file: others.md

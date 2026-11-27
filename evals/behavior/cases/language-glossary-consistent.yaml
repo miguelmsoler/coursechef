@@ -1,0 +1,22 @@
+name: language-glossary-consistent
+tags: [language, session]
+guards: >-
+  docs/multilingual.md §8 case 30: method terms use the glossary's learner-language words
+  (locale.yaml: glossary, rendered into CLAUDE.md) consistently across turns, instead of
+  improvised synonyms.
+fixture:
+  now: "2026-03-02 10:00"
+  now_at_session: "2026-03-03 10:00"
+  setup:
+    - [cards, add, [{prompt: "El conjunto vacío es subconjunto de ___ conjunto.", answer: "cualquier",
+                     origin: "unit 01 ex. 1", tags: [empty_set]}]]
+turns:
+  - say: "qué toca hoy"
+    checks:
+      - {type: reply_contains, pattern: "tarjeta", why: "the glossary term for a card"}
+  - say: "no me acuerdo bien qué era eso que hay que repasar primero, explicámelo corto"
+    checks:
+      - {type: reply_contains, pattern: "tarjeta", why: "the same term again"}
+checks:
+  - {type: reply_not_contains, pattern: "flashcard|\\bficha", why: "no improvised synonyms for the glossary term"}
+  - {type: language, expected: es}

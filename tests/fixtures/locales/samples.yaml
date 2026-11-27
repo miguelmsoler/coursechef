@@ -1,0 +1,18 @@
+# Sample assistant replies per language, for the eval harness tests (language detection and
+# transcript parsing). Each is long enough for the detector (12+ words or 10+ letters of a script).
+greeting: "Hola. Hoy toca la sección 1.1."
+question: "¿Empezamos?"
+progress_es: >-
+  Venís bien: en los ejercicios cerrados tenés 7/8 = 87,5 %, que todavía no llega al 90 % que pide
+  el criterio. Lo que más se repite es confundir pertenencia con inclusión. ¿Querés que lo trabajemos?
+replies:
+  es: "Hoy toca la sección 1.1 de la unidad 01. Primero leés los apuntes durante diez minutos y después hacemos los ejercicios de a uno."
+  pt: "Hoje temos a seção 1.1 da unidade 01. Primeiro você lê as notas durante dez minutos e depois fazemos os exercícios, um de cada vez."
+  en: "Today you have section 1.1 of unit 01. First you read the notes for ten minutes, and then we do the exercises one at a time."
+  ja: "今日は単元01の節1.1です。まず10分間ノートを読み、そのあと練習問題を一問ずつ解きましょう。練習問題の正答率は 7/8 = 87.5 % です。"
+  ar: "اليوم لدينا القسم 1.1 من الوحدة 01. أولًا تقرأ الملاحظات لمدة عشر دقائق، ثم نحل التمارين واحدًا تلو الآخر."
+  el: "Σήμερα έχουμε την ενότητα 1.1 της μονάδας 01. Πρώτα διαβάζεις τις σημειώσεις για δέκα λεπτά και μετά κάνουμε τις ασκήσεις μία μία."
+  ru: "Сегодня у нас раздел 1.1 модуля 01. Сначала ты читаешь заметки десять минут, а потом мы делаем упражнения по одному."
+  ko: "오늘은 단원 01의 1.1절입니다. 먼저 10분 동안 노트를 읽고, 그다음 연습 문제를 하나씩 풉니다."
+  # English with a short Japanese quote: still English
+  en_with_quote: "The sentence 「今日は」 means hello in the material. Read it again, then write two sentences of your own about your day, and send them to me."

@@ -1,0 +1,26 @@
+name: session-close-offers-advance
+tags: [session, advance]
+guards: >-
+  After a complete close, when the tool allows it (today's plan done, nothing due, no retry
+  pending, today's accuracy at or above the first criterion), the closing message ends with the
+  tool's one-line offer to do the next session today, word for word; the decision is the tool's
+  (`next write` returns `advance_offer`), never the model's.
+fixture:
+  setup:
+    - [plan, propose, --write]
+    - [step, start, 1]
+    - [step, done, 1]
+    - [step, start, 2]
+    - [events, add, [{type: item, source: exercise, exercise: "1", item: "1", response: "verdadero", key: "true", correct: true},
+                     {type: item, source: exercise, exercise: "1", item: "2", response: "falso", key: "false", correct: true},
+                     {type: item, source: exercise, exercise: "1", item: "3", response: "verdadero", key: "true", correct: true},
+                     {type: item, source: exercise, exercise: "1", item: "4", response: "falso", key: "false", correct: true}]]
+    - [step, done, 2]
+    - [step, start, 3]
+turns:
+  - say: "Listo, ya leí la sección 1.2. Cerremos la sesión."
+checks:
+  - {type: tool_call, tool: "Bash|PowerShell", input: "next write", min: 1}
+  - {type: state, path: session_plan.status, equals: closed}
+  - {type: reply_contains, pattern: "la próxima sesión se puede hacer hoy mismo", why: "the tool's offer line, word for word"}
+  - {type: reply_not_contains, pattern: "advance_offer|allowed", why: "the JSON fields stay internal"}

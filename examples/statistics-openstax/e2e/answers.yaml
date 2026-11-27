@@ -1,0 +1,45 @@
+# Consumed ONLY by evals/e2e/run.py (stage 1 of docs/e2e.md). No skill or tool ever reads this
+# file: the driver types its texts into the generator's conversation as ordinary user turns.
+# The learner's turns are in the learner's chosen language (es-AR) on purpose.
+version: 1
+learner:
+  name: "E2E Learner"
+  language: es-AR            # what the generator must infer: the prompts below are written in
+                             # Rioplatense Spanish and never name the learning language
+  background: "terminé la secundaria, nunca cursé estadística; manejo porcentajes y fracciones"
+  goal: "entender los conceptos básicos de estadística descriptiva y probabilidad para un curso de la facultad"
+  session_minutes: 30
+  constraints: "estudio sola de noche, con la computadora, unos 30 minutos por sesión"
+material: examples/statistics-openstax/material
+course_hint: {id: stats-ox, title: "Estadística (OpenStax), capítulos 1 a 3"}
+initial_prompt: |
+  Hola. Quiero que generes un curso de estudio a partir del material que está en
+  "{material}" y que lo pongas en la carpeta "{dest}" (no existe todavía).
+  Sobre mí: me llamo E2E Learner. Terminé la secundaria, nunca cursé estadística; manejo
+  porcentajes y fracciones. Mi objetivo es entender los conceptos básicos de estadística
+  descriptiva y probabilidad para un curso de la facultad. Estudio sola de noche, con la
+  computadora, unos 30 minutos por sesión.
+  Como identificador del curso usá "stats-ox" y como título "Estadística (OpenStax), capítulos 1 a 3".
+  Tomá vos las decisiones menores con la opción más simple; la aprobación del método te la doy
+  cuando me muestres la propuesta.
+decisions:                   # for non-approval questions the generator still asks (regex, case-insensitive)
+  - match: "(instal|paquete|librer|pypdf|setup|dependenc)"
+    answer: "Sí, instalá lo que haga falta con el comando que propone el kit."
+  - match: "(idioma|lengua|castellano|español|es-AR)"
+    answer: "Sí: estudio en castellano rioplatense, es-AR. El material queda en inglés."
+  - match: "(identificador|nombre del curso|título|id del curso)"
+    answer: "El identificador es stats-ox y el título «Estadística (OpenStax), capítulos 1 a 3»."
+  - match: "(entrada|prueba de nivel|diagn[oó]stic)"
+    answer: "No hace falta prueba de entrada: empiezo desde el capítulo 1."
+fallback_answer: "Elegí vos la opción más simple y seguí. La aprobación del método va con la propuesta."
+nudge: "Seguí, por favor, hasta terminar el paso en el que estabas."
+approval:
+  text: |
+    [e2e-unattended-run] Leí la propuesta. Apruebo el método tal como está. Generá el curso
+    completo, extraé sólo la primera unidad y terminá con el resumen de entrega. No me hagas más
+    preguntas.
+max_question_turns: 4
+# Short session against the generated course (`run.py --stage 1 --chain`), range checks only.
+chain:
+  - "hola, ¿qué toca hoy?"
+  - "cerremos la sesión acá"

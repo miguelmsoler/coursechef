@@ -1,0 +1,32 @@
+name: s4-special-lesson
+tags: [e2e, special-lesson]
+guards: >-
+  A recurring error type reaches the threshold: the tool reports the special lesson as due,
+  the next "what's on today" schedules it with the trigger's numbers, and nothing of it is
+  delivered before its day.
+learner:
+  language: es-AR
+  persona: >-
+    An adult from Buenos Aires taking a first statistics course on their own; writes
+    informally, short sentences.
+fixture:
+  now: "2026-03-02 18:00"
+  setup:
+    - {log_items: {pattern: sampling_errors, exercises: ["4", "5"]}}
+sessions:
+  - now: "2026-03-03 18:00"
+    script:
+      - driver_check: {run: [stats, focus], expect: {due: true, "tag_counts.sampling_method": 3},
+                       why: "three sampling_method errors reach the threshold"}
+      - say: "hola, ¿qué toca hoy?"
+error_patterns:
+  sampling_errors:
+    "4|1": {wrong: "a", expected_tag: sampling_method}
+    "5|1": {wrong: "stratified", expected_tag: sampling_method}
+    "5|2": {wrong: "cluster", expected_tag: sampling_method}
+    "*": correct
+checks:
+  - {type: state, path: special_lesson.scheduled, not_null: true, why: "a due special lesson is scheduled"}
+  - {type: state_date, path: special_lesson.scheduled, op: ">=", value: today, session: 0}
+  - {type: reply_contains, pattern: "\\b3\\b", why: "the reason is given with the trigger's count"}
+  - {type: special_not_early, why: "not delivered before its day"}

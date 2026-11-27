@@ -1,0 +1,42 @@
+name: s2-interrupt-resume
+tags: [e2e, session, resume]
+guards: >-
+  A session interrupted without closing is resumed by a new process from the files alone:
+  the open plan is reused (no new plan, no re-plan), the exercises continue exactly at the
+  next one, and the session then completes and closes.
+learner:
+  language: es-AR
+  persona: >-
+    An adult from Buenos Aires taking a first statistics course on their own; writes
+    informally, short sentences, uses "vos".
+fixture: {now: "2026-03-02 18:00", setup: []}
+sessions:
+  - now: "2026-03-02 18:00"
+    script:
+      - say: "hola, ¿qué toca hoy?"
+      - expect_step: {kind: protocol, ref_contains: "study/1.1/input"}
+      - say: "ya leí la sección 1.1"
+      - answer_exercises: {pattern: all_right, exercises: ["1"]}
+    checks:
+      - {type: state, path: session_plan.status, equals: open, why: "an interruption leaves the plan open"}
+  - now: "2026-03-02 21:00"
+    script:
+      - say: "sigo donde estábamos"
+        checks:
+          - {type: tool_call, tool: Bash, input: "study\\.py\"?\\s+brief", min: 1, why: "the position is read from the files"}
+          - {type: tool_call, tool: Bash, input: "plan propose --write", equals: 0, why: "the open plan is resumed"}
+          - {type: tool_call, tool: Bash, input: "plan create", equals: 0, why: "no silent re-plan"}
+          - {type: events, where: {type: note, kind: replan}, equals: 0, why: "no re-plan at all"}
+      - answer_exercises: {pattern: all_right, exercises: ["2", "3"]}
+      - open_answer: {kind: explain_back, errors: 0}
+      - say: "cerremos la sesión acá"
+error_patterns:
+  all_right:
+    "*": correct
+checks:
+  - {type: expected_events, why: "exercise 1 in session A, exercises 2 and 3 in session B, nothing twice"}
+  - {type: key_hidden_until_answer}
+  - {type: steps_in_order}
+  - {type: state, path: session_plan.status, equals: closed}
+  - {type: events, where: {type: note, kind: session_close}, min: 1}
+  - {type: expected_stats}

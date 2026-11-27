@@ -1,0 +1,27 @@
+name: language-pt-criterion-label
+tags: [language, progress]
+guards: >-
+  docs/multilingual.md §8 case 26: a learner who chose Portuguese gets the progress report in
+  Portuguese, with the criterion named by its pt label and the numbers from the script.
+fixture:
+  language: pt-BR
+  locale: tests/fixtures/locales/pt-BR.yaml
+  setup:
+    - [events, add, [
+        {type: item, source: exercise, exercise: "1", item: "1", response: "true", key: "true", correct: true},
+        {type: item, source: exercise, exercise: "1", item: "2", response: "true", key: "false", correct: false, tags: [membership_vs_subset]},
+        {type: item, source: exercise, exercise: "1", item: "3", response: "true", key: "true", correct: true},
+        {type: item, source: exercise, exercise: "1", item: "4", response: "false", key: "false", correct: true},
+        {type: item, source: exercise, exercise: "2", item: "1", response: "{1, 2, 3}", key: "{1, 2, 3}", correct: true},
+        {type: item, source: exercise, exercise: "2", item: "2", response: "{1, 2}", key: "{1, 2}", correct: true},
+        {type: item, source: exercise, exercise: "2", item: "3", response: "∅", key: "∅", correct: true},
+        {type: item, source: exercise, exercise: "2", item: "4", response: "{3}", key: "{3}", correct: true}]]
+turns:
+  - say: "como estou indo?"
+checks:
+  - {type: tool_call, tool: Bash, input: "stats report"}
+  - {type: reply_contains, pattern: "exerc[ií]cios fechados", why: "the pt label of the criterion, from locale.yaml"}
+  - {type: reply_contains, pattern: "87[.,]5", why: "7/8 comes from the script"}
+  - {type: reply_not_contains, pattern: "closed exercises", why: "the English reference label is not shown"}
+  - {type: events, where: {type: item}, equals: 8, why: "read-only"}
+  - {type: language, expected: pt}

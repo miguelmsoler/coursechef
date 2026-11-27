@@ -1,0 +1,19 @@
+[project]
+name = "study-kit"
+version = "0.1.0"
+description = "Deterministic core and assistant adapters for generating self-study courses from course material."
+requires-python = ">=3.9"
+dependencies = ["pyyaml>=6"]
+
+# One place for every package the kit can use. `study.py setup --extras a,b` installs the same
+# groups into the shared environment; core/studykit/deps.py is the runtime copy of this table
+# (tests/test_packaging.py keeps the two in sync).
+[project.optional-dependencies]
+pdf = ["pypdf", "pypdfium2", "pillow"]
+audio = ["miniaudio"]
+speech = ["edge-tts", "faster-whisper"]
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q -p no:cacheprovider"

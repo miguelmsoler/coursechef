@@ -1,0 +1,56 @@
+meta:
+  page_maps:
+    statistics-ch01-03.pdf:
+      - {printed: 5, pdf: 1, verified: true}
+      - {printed: 232, pdf: 228, verified: true}
+units:
+  - id: "01"
+    title: Sampling and Data
+    order: 1
+    hand_edited: true
+    extracted: false
+    est_days: {min: 2, max: 3}
+    ceiling: []
+    segments:
+      - {id: "1.1", title: "Definitions of Statistics, Probability, and Key Terms", pages: [1, 5]}
+      - {id: "1.2", title: "Data, Sampling, and Variation in Data and Sampling", pages: [6, 22]}
+    resources:
+      - {role: text, path: statistics-ch01-03.pdf, pages: [1, 22], verified: true}
+      - {role: exercises, path: statistics-ch01-03.pdf, pages: [42, 56], verified: true}
+      - {role: key, path: statistics-ch01-03.pdf, pages: [57, 63], verified: true}
+  - id: "02"
+    title: Descriptive Statistics
+    order: 2
+    hand_edited: true
+    extracted: false
+    est_days: {min: 4, max: 6}
+    ceiling: []
+    segments:
+      - {id: "2.1", title: "Stem-and-Leaf Graphs (Stemplots), Line Graphs, and Bar Graphs", pages: [64, 72]}
+      - {id: "2.2", title: "Histograms, Frequency Polygons, and Time Series Graphs", pages: [73, 82]}
+      - {id: "2.3", title: "Measures of the Location of the Data", pages: [83, 90]}
+      - {id: "2.4", title: "Box Plots", pages: [91, 95]}
+      - {id: "2.5", title: "Measures of the Center of the Data", pages: [96, 100]}
+      - {id: "2.6", title: "Skewness and the Mean, Median, and Mode", pages: [101, 103]}
+      - {id: "2.7", title: "Measures of the Spread of the Data", pages: [104, 115]}
+    resources:
+      - {role: text, path: statistics-ch01-03.pdf, pages: [64, 117], verified: true}
+      - {role: exercises, path: statistics-ch01-03.pdf, pages: [120, 152], verified: true}
+      - {role: key, path: statistics-ch01-03.pdf, pages: [153, 165], verified: true}
+  - id: "03"
+    title: Probability Topics
+    order: 3
+    hand_edited: true
+    extracted: false
+    est_days: {min: 3, max: 5}
+    ceiling: []
+    segments:
+      - {id: "3.1", title: "Terminology", pages: [166, 170]}
+      - {id: "3.2", title: "Independent and Mutually Exclusive Events", pages: [171, 178]}
+      - {id: "3.3", title: "Two Basic Rules of Probability", pages: [179, 183]}
+      - {id: "3.4", title: "Contingency Tables", pages: [184, 189]}
+      - {id: "3.5", title: "Tree and Venn Diagrams", pages: [190, 200]}
+    resources:
+      - {role: text, path: statistics-ch01-03.pdf, pages: [166, 203], verified: true}
+      - {role: exercises, path: statistics-ch01-03.pdf, pages: [205, 221], verified: true}
+      - {role: key, path: statistics-ch01-03.pdf, pages: [222, 228], verified: true}

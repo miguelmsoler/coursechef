@@ -1,0 +1,145 @@
+# Test fixture: a complete Arabic locale for the mini course (right-to-left script, quotes and
+# colons inside values), as the generator would write it for a language without a kit catalog.
+language: ar-EG
+messages:
+  meta.language_name: "العربية"
+  num.decimal: "٫"
+  weekday.0: "الاثنين"
+  weekday.1: "الثلاثاء"
+  weekday.2: "الأربعاء"
+  weekday.3: "الخميس"
+  weekday.4: "الجمعة"
+  weekday.5: "السبت"
+  weekday.6: "الأحد"
+  plan.review_cards: "مراجعة {n} بطاقة مستحقة: {ids}"
+  plan.cards_overflow: "{n} بطاقة مستحقة أخرى تنتظر إلى الغد (الحد اليومي {cap})"
+  plan.cards_deferred: "{n} بطاقة لها نفس إجابة بطاقة أخرى من اليوم وتنتظر إلى الغد: {ids}"
+  plan.revisit: "العودة إلى {unit_term} {unit} ({kind})"
+  review_kind.retrieval: "استرجاع من الذاكرة"
+  plan.special_lesson: "درس خاص مبني على أخطائك المتراكمة (يحل محل الجزء الرئيسي اليوم)"
+  plan.step: "{unit_term} {unit} «{unit_title}»: {label}"
+  plan.step_segment: "{unit_term} {unit} «{unit_title}»، {segment_term} {segment}: {label}"
+  plan.step_segment_titled: "{unit_term} {unit} «{unit_title}»، {segment_term} {segment} «{segment_title}»: {label}"
+  plan.step_close: "{unit_term} {unit} «{unit_title}»، الختام: {label}"
+  plan.all_done: "{unit_term}: انتهت كل الخطوات، ويمكن إغلاقها الآن"
+  plan.not_extracted: "{unit_term} {unit}: لم تُجهَّز بعد؛ تُجهَّز قبل خطوتها الأولى"
+  plan.course_done: "انتهت الدورة؛ لم تبقَ إلا المراجعات"
+  plan.fill_rule: "تُضاف الخطوات حتى تبلغ الجلسة {min} دقيقة دون أن تتجاوز {max} دقيقة"
+  plan.criterion_retry: "{unit_term} {unit}: المحاولة الوحيدة لإعادة «{label}»"
+  plan.special_scheduled: "تم تحديد درس خاص في {date}: {reasons}"
+  next.assumption: "لا جلسات قبل ذلك"
+  advance.offer: "إذا كان لديك وقت ورغبة، يمكن إجراء الجلسة التالية اليوم: {steps} (حوالي {minutes} دقيقة)."
+  unit.not_closed: "لم تُغلق: {reasons}"
+  unit.steps_left: "خطوات متبقية: {n}"
+  unit.failing: "لم تتحقق: {criteria}"
+  unit.no_data: "لا بيانات بعد: {criteria}"
+  unit.steps_unfinished: "خطوات لم تكتمل"
+  unit.list_not_extracted: "(غير مجهزة)"
+  unit.retry_on: "محاولة إعادة واحدة لـ {criteria} في {date}"
+  criterion.no_data: "لا بيانات بعد"
+  criterion.ratio: "{score} (المطلوب {threshold} %)"
+  criterion.rubric: "{units} وحدات إنتاج (المطلوب {min_units})، {severe} خطأ جسيم (الحد الأقصى {max_severe})"
+  criterion.any: "بلا حد"
+  criterion.rating: "{value}/{scale_max} (المطلوب {min})"
+  score.value: "{correct}/{total} = {pct} %"
+  score.no_data: "{correct}/{total} (لا بيانات)"
+  focus.tag: "ظهر '{tag}' {n} مرات في آخر {window} {units_term}"
+  focus.criterion: "لم يتحقق '{label}' في {n} إغلاقات متتالية لـ{units_term}"
+  focus.leech: "عادت البطاقة {card} إلى الفاصل الأول {n} مرات"
+  focus.periodic: "إغلاقات {units_term} منذ آخر درس خاص: {n}"
+  report.title: "{unit_term} {unit}"
+  report.informative: "(للعلم فقط)"
+  report.tags: "أنواع الأخطاء: {tags}"
+  report.day_title: "نتائج {date}"
+  report.day_total: "مجموع اليوم: {score}"
+  verdict.pass: "تحقق"
+  verdict.fail: "لم يتحقق"
+  verdict.no_data: "لا بيانات"
+  result.advance: "تحققت المعايير"
+  result.cap: "إغلاق بسبب حد الأيام"
+  view.journal.title: "اليوميات"
+  view.journal.note: "**{kind}** — {text}"
+  view.journal.unit_close: "**إغلاق** — {unit_term} {unit}: {result} ({criteria})"
+  view.journal.criterion: "{label}: {verdict}"
+  view.journal.special: "**درس خاص** — التركيز: {foci}"
+  view.journal.session: "**وقت الجلسة** — {minutes} دقيقة في {n} خطوة"
+  note_kind.session_open: "بداية الجلسة"
+  note_kind.session_close: "نهاية الجلسة"
+  note_kind.step: "خطوة"
+  note_kind.info: "معلومة"
+  note_kind.decision: "قرار"
+  note_kind.replan: "تغيير الخطة"
+  note_kind.interruption: "انقطاع"
+  view.cards.title: "بطاقات المراجعة"
+  view.cards.new: "جديدة"
+  view.cards.retired: "مكتملة"
+  view.cards.leech: "(عنيدة)"
+  view.errors.title: "الأخطاء حسب النوع"
+  view.errors.not_counted: "(لا تُحسب)"
+  severity.severe: "جسيم"
+  severity.minor: "طفيف"
+  severity.notation: "كتابة"
+  view.questions.title: "أسئلة إلى المعلم"
+  question_status.open: "مفتوح"
+  question_status.resolved: "محلول"
+  col.id: "الرمز"
+  col.prompt: "السؤال"
+  col.answer: "الإجابة"
+  col.origin: "المصدر"
+  col.tags: "الأنواع"
+  col.history: "السجل"
+  col.next: "التالي"
+  col.date: "التاريخ"
+  col.unit: "الوحدة"
+  col.tag: "النوع"
+  col.expected: "المتوقع"
+  col.written: "المكتوب"
+  col.severity: "الدرجة"
+  col.question: "السؤال"
+  col.hint_level: "مستوى المساعدة"
+  col.status: "الحالة"
+  fixprompt.title: "بدء جلسة الصيانة \"{session}\""
+  fixprompt.intro: "جلسات الدراسة لا تصلح النظام أبدًا؛ بل تبلّغ عن المشكلات. هذه الجلسة المنفصلة تقرأ البلاغات وتصلح النظام. الفصل بينهما مقصود: الإصلاح وسط جلسة دراسة يخرجها عن مسارها ويترك تغييرات ناقصة."
+  fixprompt.how: "كيف تبدأ:"
+  fixprompt.step_open: "افتح المساعد **من مجلد هذه الدورة**."
+  fixprompt.step_rename: "سمِّ الجلسة {session}"
+  fixprompt.step_paste: "الصق الكتلة أدناه، أو قل فقط \"{phrase}\"."
+  fixprompt.files: "ملفات هذه الجلسة (كلها داخل `{folder}/`):"
+  fixprompt.col_file: "الملف"
+  fixprompt.col_what: "ما هو"
+  fixprompt.inbox: "المشكلات التي أبلغت عنها جلسات الدراسة. إضافة فقط."
+  fixprompt.history_source: "سجل الصيانة، المصدر. إضافة فقط."
+  fixprompt.history_view: "نسخة مقروءة من السجل، مولدة تلقائيًا؛ تقرؤها جلسات الصيانة الأخرى."
+  fixprompt.others: "جلسات الصيانة الأخرى المعروفة، وما تم بشأن كل تحسين منها."
+labels:
+  terms:
+    unit: {singular: "الوحدة", plural: "الوحدات"}
+    segment: {singular: "القسم", plural: "الأقسام"}
+  criteria:
+    exercises: "التمارين المغلقة"
+    explain_back: "الشرح بكلماتك"
+  protocol:
+    study.input: "قراءة القسم في الملاحظات قبل أي شرح"
+    study.exercises: "تمارين القسم، واحدًا تلو الآخر، مع التصحيح فورًا"
+    close.explain_back: "اشرح الوحدة بكلماتك، من الذاكرة"
+glossary:
+  card: {term: "بطاقة", gloss: "جملة أو مسألة فيها فراغ، مصنوعة من أحد أخطائك، تُراجَع على فترات متزايدة"}
+  review: {term: "مراجعة", gloss: "الإجابة من الذاكرة عن البطاقات المستحقة اليوم"}
+  criterion: {term: "معيار", gloss: "شرط مقيس يجب أن تحققه الوحدة قبل الانتقال"}
+  error_tag: {term: "نوع الخطأ", gloss: "صنف الخطأ من قائمة ثابتة، لعدّ الأخطاء المتكررة"}
+  special_lesson: {term: "درس خاص", gloss: "جلسة مبنية على أخطائك المتكررة، مع اختبار قصير قبلها وبعدها"}
+  session_plan: {term: "خطة اليوم", gloss: "قائمة خطوات اليوم، تحسبها الأداة وتُتبع بالترتيب"}
+  step: {term: "خطوة", gloss: "بند في خطة اليوم: ماذا تفعل، وأين، وكم من الوقت"}
+  level_ceiling: {term: "سقف المستوى", gloss: "ما درسته حتى الآن؛ لا يُطلب ولا يُقيَّم ما فوقه"}
+  floor_score: {term: "الدرجة الدنيا", gloss: "الدرجة لو حُسبت الإجابات المستبعدة خاطئة"}
+  leech: {term: "بطاقة عنيدة", gloss: "بطاقة تعود مرارًا إلى الفاصل الأول"}
+  incident: {term: "بلاغ", gloss: "مشكلة في النظام تُبلَّغ لتصلحها جلسة الصيانة"}
+  maintenance_session: {term: "جلسة الصيانة", gloss: "جلسة منفصلة تصلح نظام الدراسة، لا أثناء الدراسة أبدًا"}
+triggers:
+  session: ["ماذا لدينا اليوم", "لنبدأ الدراسة", "عدت", "لنكمل", "أنهيت الخطوة"]
+  grader: ["صحح هذا", "أعطني التمارين", "التمرين التالي", "لنراجع البطاقات"]
+  tutor: ["لا أفهم", "لماذا هذا هكذا", "ماذا يعني هذا", "عندي سؤال"]
+  progress: ["كيف أتقدم", "التقدم", "هل أنا متأخر"]
+  special-lesson: ["درس خاص", "لنعمل على أخطائي"]
+  prepare: ["جهز الوحدة التالية"]
+  fix: ["هذه جلسة الصيانة", "أصلح نظام الدورة"]

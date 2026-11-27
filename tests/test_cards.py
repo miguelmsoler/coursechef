@@ -1,0 +1,135 @@
+"""Spaced repetition: fixed intervals, failures only, caps, retirement, leeches."""
+import datetime as dt
+
+from conftest import as_json
+from studykit import cards as cards_mod
+
+SRS = {"intervals_days": [1, 3, 7, 21], "review_cap_per_day": 10, "new_cap_per_day": 10,
+       "retire_after_passes_at_last": 2, "leech_lapses": 2}
+
+
+def card(n, day="2026-03-02", answer=None):
+    return {"type": "card", "t": f"{day} 10:00", "card": f"C{n:03d}", "prompt": "a ___ b",
+            "answer": answer if answer is not None else f"x{n}",
+            "origin": "o", "unit": "01"}
+
+
+def review(n, day, result):
+    return {"type": "review", "t": f"{day} 10:00", "card": f"C{n:03d}", "result": result}
+
+
+def test_intervals_1_3_7_21_then_retire():
+    events = [card(1)]
+    assert cards_mod.replay(events, SRS)["C001"]["due"] == "2026-03-03"
+    for day, expected in [("2026-03-03", "2026-03-06"), ("2026-03-06", "2026-03-13"),
+                          ("2026-03-13", "2026-04-03"), ("2026-04-03", "2026-04-24")]:
+        events.append(review(1, day, "pass"))
+        assert cards_mod.replay(events, SRS)["C001"]["due"] == expected
+    events.append(review(1, "2026-04-24", "pass"))
+    c = cards_mod.replay(events, SRS)["C001"]
+    assert c["retired"] and c["due"] is None
+
+
+def test_failure_returns_to_first_interval_and_second_lapse_is_a_leech():
+    events = [card(1), review(1, "2026-03-03", "pass"), review(1, "2026-03-06", "fail")]
+    c = cards_mod.replay(events, SRS)["C001"]
+    assert (c["stage"], c["due"], c["leech"]) == (0, "2026-03-07", False)
+    events += [review(1, "2026-03-07", "fail")]
+    assert cards_mod.replay(events, SRS)["C001"]["leech"] is True
+
+
+def test_due_is_capped_most_overdue_first():
+    events = [card(n, "2026-03-01" if n % 2 else "2026-03-02") for n in range(1, 15)]
+    deck = cards_mod.replay(events, SRS)
+    due = cards_mod.due(deck, dt.date(2026, 3, 10), 10)
+    assert len(due["today"]) == 10 and len(due["overflow"]) == 4
+    assert [c["card"] for c in due["today"]][:3] == ["C001", "C003", "C005"]
+    assert cards_mod.due(deck, dt.date(2026, 3, 1), 10)["today"] == []
+
+
+def test_creation_cap_takes_severe_first():
+    cands = [{"prompt": f"p{i} ___", "answer": "a", "origin": "o", "severity": s}
+             for i, s in enumerate(["notation", "minor", "severe", "severe"])]
+    accepted, skipped = cards_mod.select_new(cands, already_today=8, cap=10)
+    assert [c["severity"] for c in accepted] == ["severe", "severe"] and len(skipped) == 2
+
+
+def test_cli_flow_hides_answers_until_asked(run, clock):
+    cands = [{"prompt": f"∅ is a subset of ___ set (card {i})", "answer": f"every {i}",
+              "origin": "unit 01 ex. 1", "tags": ["empty_set"]} for i in range(12)]
+    _, out = run("cards", "add", data=cands)
+    r = as_json(out)
+    assert len(r["created"]) == 10 and r["skipped_by_daily_cap"] == 2
+    _, out = run("cards", "add", data=cands[:2])
+    assert as_json(out) == {"created": [], "duplicates": 2, "skipped_by_daily_cap": 0, "cap": 10}
+    _, out = run("cards", "due")
+    assert as_json(out)["today"] == []
+    clock("2026-03-03 09:00")
+    _, out = run("cards", "due")
+    due = as_json(out)
+    assert len(due["today"]) == 10 and all("answer" not in c for c in due["today"])
+    assert "every" not in out
+    _, out = run("cards", "answer", "C001")
+    assert as_json(out)["answer"] == "every 0"
+    _, out = run("cards", "review", "C001", "pass")
+    assert as_json(out)["next"] == "2026-03-06"
+    run("cards", "review", "C999", "pass", expect=2)
+    run("derive")
+
+
+def test_same_answer_twice_in_a_batch_defers_the_second():
+    """latin-17: answering one card must not give another away. A card whose answer equals that of
+    another card in today's batch (or of one already reviewed today) waits for tomorrow, where it
+    is the most overdue and comes first; it does not use the daily cap."""
+    events = [card(1, "2026-03-01", "oppidum"), card(2, "2026-03-02", " Oppidum. "), card(3, "2026-03-02", "urbs"),
+              card(4, "2026-03-02", "oppid\u014d")]                    # a diacritic makes it a different answer
+    deck = cards_mod.replay(events, SRS)
+    due = cards_mod.due(deck, dt.date(2026, 3, 3), 2)
+    assert [c["card"] for c in due["today"]] == ["C001", "C003"]
+    assert [c["card"] for c in due["deferred"]] == ["C002"] and [c["card"] for c in due["overflow"]] == ["C004"]
+    events.append(review(1, "2026-03-03", "pass"))
+    deck = cards_mod.replay(events, SRS)
+    later = cards_mod.due(deck, dt.date(2026, 3, 3), 10)          # a second session the same day
+    assert [c["card"] for c in later["deferred"]] == ["C002"]     # still not today: C001 was answered today
+    assert [c["card"] for c in later["today"]] == ["C003", "C004"]
+    tomorrow = cards_mod.due(deck, dt.date(2026, 3, 4), 10)
+    assert [c["card"] for c in tomorrow["today"]][0] == "C002" and tomorrow["deferred"] == []
+
+
+def test_daily_review_cap_counts_the_reviews_already_done_today():
+    events = [card(n, "2026-03-02") for n in range(1, 13)]
+    events += [review(n, "2026-03-03", "pass") for n in range(1, 5)]
+    due = cards_mod.due(cards_mod.replay(events, SRS), dt.date(2026, 3, 3), 10)
+    assert len(due["today"]) == 6 and len(due["overflow"]) == 2 and due["reviewed_today"] == 4
+
+
+def test_a_conditioned_hit_does_not_count_as_clean():
+    """latin-17: a hit after the answer was given away keeps the card's interval, is no lapse and
+    brings the card back the next day; it never counts toward retiring it."""
+    events = [card(1), review(1, "2026-03-03", "pass"), review(1, "2026-03-06", "conditioned")]
+    c = cards_mod.replay(events, SRS)["C001"]
+    assert (c["stage"], c["due"], c["lapses"], c["passes_at_last"]) == (1, "2026-03-07", 0, 0)
+    events.append(review(1, "2026-03-07", "pass"))
+    assert cards_mod.replay(events, SRS)["C001"]["due"] == "2026-03-14"
+    last = [card(2), *[review(2, d, "pass") for d in ("2026-03-03", "2026-03-06", "2026-03-13", "2026-04-03")],
+            review(2, "2026-04-24", "conditioned")]
+    c = cards_mod.replay(last, SRS)["C002"]
+    assert not c["retired"] and c["passes_at_last"] == 1 and c["due"] == "2026-04-25"
+
+
+def test_cli_conditioned_review_and_deferred_cards(course, run, clock):
+    from studykit.locale import Messages
+    run("cards", "add", data=[{"prompt": "∅ ⊆ ___ set", "answer": "every", "origin": "u1"},
+                              {"prompt": "A ⊆ A holds for ___ set A", "answer": "Every", "origin": "u1"}])
+    clock("2026-03-03 09:00")
+    due = as_json(run("cards", "due")[1])
+    assert [c["card"] for c in due["today"]] == ["C001"] and due["deferred"] == ["C002"]
+    plan = as_json(run("plan", "propose")[1])
+    m = Messages.for_course(course)
+    assert plan["steps"][0]["what"] == m.msg("plan.review_cards", n=1, ids="C001")
+    assert m.msg("plan.cards_deferred", n=1, ids="C002") in plan["notes"]
+    assert as_json(run("brief")[1])["cards_deferred"] == ["C002"]
+    r = as_json(run("cards", "review", "C001", "conditioned")[1])
+    assert r["next"] == "2026-03-04"
+    assert "2026-03-03~" in (course.progress / "cards.md").read_text(encoding="utf-8")
+    run("check")
