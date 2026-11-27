@@ -74,48 +74,94 @@ installed. Why, in detail: [`docs/design.md`](docs/design.md) and
 | `video` module | — | — | the system's video player |
 | Developing the kit | `dev` | pytest | none |
 
-No Node, no browser plugins, no MCP servers.
+No Node, no browser plugins, no MCP servers. Audio segments and PDF pages are shown to the
+learner as local pages in the web browser (`study.py audio play FILE --start S --end E --window`,
+`study.py pdf show FILE FIRST LAST`): visible controls, no media player to install.
 
-## Install
+## Getting started
 
-There is nothing to build. Keep this folder anywhere and prepare the environment once:
+You work with **three folders**, and nothing is copied between them:
+
+1. **the kit**: this repository, cloned or unpacked once anywhere and left where it is;
+2. **your material**: the folder with the course material, which is only read, never changed;
+3. **a new, empty course folder**: where the course is generated. It must not be inside the
+   other two.
+
+Below, `/path/to/study-kit`, `/path/to/my-material` and `/path/to/my-new-course` stand for those
+three folders (on Windows, `D:\study-kit` and so on).
+
+**1. Install once.** From the kit folder:
 
 ```
 python core/study.py doctor --extras pdf          # what is missing?
-python core/study.py setup --extras pdf           # one command installs it (add ,audio for language courses)
+python core/study.py setup --extras pdf           # installs it
 ```
 
-To make the generator available in Claude Code, load this folder as a plugin:
+Add `,audio` for courses with recordings (for example `--extras pdf,audio`). `doctor` names
+exactly what is missing and prints the one `setup` command that fixes it. `setup` creates a
+single Python environment shared by every course, in `~/.studykit/venv` (`STUDYKIT_VENV`
+chooses another place), and every `study.py` command uses it by itself: nothing to activate. It
+installs only pip packages: no system programs, no Node, no browser plugins. To uninstall,
+delete that folder (and the kit folder).
 
-```
-claude --plugin-dir "<path to this folder>"
-```
+**2. Make the generator available in Claude Code**, in one of two ways:
 
-(or add it through a local plugin marketplace for a permanent install; see
-[`docs/pending-decisions.md`](docs/pending-decisions.md), item 3).
+- For one session: start Claude Code from any folder with
+  `claude --plugin-dir "/path/to/study-kit"`.
+- Permanently: the kit is also a plugin marketplace of its own. In a Claude Code session, run
+  `/plugin marketplace add /path/to/study-kit` (or the repository it was cloned from), then
+  `/plugin install study-kit@study-kit`. In one step, on recent versions:
+  `/plugin install study-kit --marketplace <owner>/<repo>`. The generator's short description
+  is then loaded in every session.
 
-## Generate a course
+**3. Generate the course.** In that session, write in the language you want to learn in, for
+example:
 
-In a Claude Code session started as above, say for example:
-
-> Generate a course from `D:\courses\linear-algebra-material` into `D:\study\linear-algebra`.
+> Generate a course from `/path/to/my-material` into `/path/to/my-new-course`.
 
 The generator (`skills/course-generator`) will:
 
-1. ask for what it does not know: the two folders, who the learner is (what they already know,
-   goal, time per session); the language they learn in is the one they write in (stated back
-   for correction, asked only if unclear);
+1. ask for what it does not know: who the learner is (what they already know, goal, time per
+   session); the language they learn in is the one they write in (stated back for
+   correction, asked only if unclear);
 2. check dependencies and offer the one command that installs what is missing;
 3. inventory the material: file kinds, probable answer keys, which PDFs are scans or OCR, the
    material type and the modules that fit (`languages`, `stem`, `video`);
 4. draft the unit index, a full configuration and the learner-language strings, and write the
-   method guide in the language you chose;
-5. **stop and ask for your approval**, explaining the method in plain language;
+   method guide in the language you chose, with a few sample sentences;
+5. **stop and ask for your approval**, explaining the method in plain language. Nothing is
+   written into the course folder before you approve (the proposal waits in its `_proposal/`
+   subfolder), and the material is never modified;
 6. generate the course, validate it, and extract only the first unit (later units are
    extracted when you reach them);
 7. tell you how to start studying and how to open the maintenance session.
 
-The same steps by hand, without an assistant, on the bundled example:
+**4. Study.** Open Claude Code **in the course folder**, with no plugin needed:
+
+```
+cd /path/to/my-new-course
+claude
+```
+
+and say "what's on today" (in your language). The course carries its own copy of the tools
+under `tools/`, so it keeps working even if the kit moves.
+
+**5. Maintenance and updates.** Problems are fixed in a second session opened in the course
+folder, following `.claude/prompts/<course-id>-fix.md` (see "Maintenance"). After updating the
+kit (`git pull` in the kit folder), bring a course up to date from the kit folder with:
+
+```
+python core/study.py scaffold upgrade-tools --dest /path/to/my-new-course   # refresh its tools
+python core/study.py scaffold render --dest /path/to/my-new-course          # re-render its skills
+```
+
+Neither touches the progress data, the guide or the index. The course records where the kit is
+(`kit_root` in its `course.yaml`), because maintenance needs the kit's templates;
+`python tools/study.py doctor` inside the course says whether it is still there. If you moved
+the kit, record the new place with
+`python core/study.py scaffold set-kit --dest /path/to/my-new-course --kit /path/to/study-kit`.
+
+The same generation by hand, without an assistant, on the bundled example:
 
 ```
 python core/study.py inventory scan examples/mini-course/material --no-probe
@@ -205,7 +251,8 @@ skills/               the generator skill (this folder is also a Claude Code plu
 examples/mini-course/ tiny generic example; also the test and eval fixture
 tests/                deterministic tests (pytest)
 evals/                behavioural evals: scripted sessions (behavior/) and plugin evals (plugin/)
-docs/                 design.md, principles.md, multilingual.md, evals.md, pending-decisions.md
+docs/                 design.md, principles.md, multilingual.md, evals.md, pending-decisions.md,
+                      manual-tests.md
 ```
 
 ## Tests and evals
@@ -237,3 +284,11 @@ its regression check. The how-to, with a case template, is in
 
 Version 0.1.0. One adapter (Claude Code). Open questions and their current defaults:
 [`docs/pending-decisions.md`](docs/pending-decisions.md).
+
+## License
+
+The kit is licensed under the [Mozilla Public License 2.0](LICENSE). The example in
+`examples/statistics-openstax/` keeps its own licence, CC BY 4.0, as stated in its
+[`ATTRIBUTION.md`](examples/statistics-openstax/ATTRIBUTION.md). A course you generate from
+your own material is yours: the licence of the kit does not extend to your material or to the
+course made from it.
