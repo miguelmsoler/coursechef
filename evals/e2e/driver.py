@@ -642,7 +642,7 @@ def run_stage1(answers_path: Path, expected_path: Path, root: Path, out: Path, m
     for d in (cwd, scratch):
         d.mkdir(parents=True, exist_ok=True)
     material = (KIT / ans["material"]).resolve()
-    snapshots = {"material": checks.sha_tree(material), "kit": checks.kit_tree(KIT)}
+    snapshots = {"material": checks.material_tree(material, dest), "kit": checks.kit_tree(KIT)}
     out.mkdir(parents=True, exist_ok=True)
     prompt = ans["initial_prompt"].format(material=str(material), dest=str(dest))
     turns, probes, sent = [], [], []

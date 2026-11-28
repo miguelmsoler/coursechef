@@ -95,11 +95,20 @@ def render_hooks(root: Path, python: str = "python") -> list[str]:
     return written
 
 
+# Interpreters a hook tries after the configured one: `python` is missing on some systems (only
+# `python3`), or is a placeholder that does not run; the shared environment's interpreter is
+# always there once `study.py setup` has run.
+HOOK_PYTHONS = ("python3", "$HOME/.coursechef/venv/Scripts/python.exe", "$HOME/.coursechef/venv/bin/python")
+
+
 def hook_command(python: str, script: str) -> str:
     """Shell command for a project hook that fails open: an empty CLAUDE_PROJECT_DIR falls back
     to the working folder, and a missing script lets the call through (exit 0) instead of
-    Python's exit 2, which Claude Code would read as "block every call"."""
-    return f'f="${{CLAUDE_PROJECT_DIR:-.}}/{script}"; [ -f "$f" ] || exit 0; {python} "$f"'
+    Python's exit 2, which Claude Code would read as "block every call". It runs the script with
+    the first interpreter that works; with none, it lets the call through too."""
+    candidates = " ".join(f'"{p}"' for p in dict.fromkeys((python, *HOOK_PYTHONS)))
+    return (f'f="${{CLAUDE_PROJECT_DIR:-.}}/{script}"; [ -f "$f" ] || exit 0; '
+            f'for p in {candidates}; do "$p" -c "" >/dev/null 2>&1 && exec "$p" "$f"; done; exit 0')
 
 
 def _read(path: Path) -> str:

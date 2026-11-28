@@ -4,6 +4,7 @@ import importlib.util
 import json
 import subprocess
 import sys
+from pathlib import Path
 
 from conftest import KIT
 
@@ -177,3 +178,29 @@ def test_hook_command_fails_open_without_project_dir_or_script(tmp_path):
     env = {k: v for k, v in os.environ.items() if k != "CLAUDE_PROJECT_DIR"}
     proc = subprocess.run([bash, "-c", cmd], cwd=tmp_path, input=b"{}", capture_output=True, env=env)
     assert proc.returncode == 0
+
+
+def test_hook_command_falls_back_to_a_working_interpreter(tmp_path):
+    """`python` may be missing or a placeholder that does not run: the hook still runs its script."""
+    import os
+    import shutil
+    bash = shutil.which("bash")
+    if not bash:
+        import pytest
+        pytest.skip("no POSIX shell")
+    sys.path.insert(0, str(KIT / "adapters" / "claude"))
+    import adapter
+    script = tmp_path / ".claude" / "hooks" / "probe.py"
+    script.parent.mkdir(parents=True)
+    script.write_text("open('ran.txt', 'w').write('ok')\n", encoding="utf-8")
+    cmd = adapter.hook_command("no-such-python-here", ".claude/hooks/probe.py")
+    assert "$HOME/.coursechef/venv" in cmd
+    shim = tmp_path / "bin"
+    shim.mkdir()
+    (shim / "python3").write_bytes(f'#!/bin/sh\nexec "{Path(sys.executable).as_posix()}" "$@"\n'.encode())
+    (shim / "python3").chmod(0o755)
+    env = {**os.environ, "CLAUDE_PROJECT_DIR": str(tmp_path),
+           "PATH": str(shim) + os.pathsep + os.environ.get("PATH", "")}
+    proc = subprocess.run([bash, "-c", cmd], cwd=tmp_path, input=b"{}", capture_output=True, env=env)
+    assert proc.returncode == 0, proc.stderr
+    assert (tmp_path / "ran.txt").read_text() == "ok"

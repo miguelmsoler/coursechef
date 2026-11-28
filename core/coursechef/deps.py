@@ -2,7 +2,9 @@
 
 Principle (docs/design.md, "Minimal installs"): the standard library first;
 pip-installable packages with wheels when needed; no Node, no browser plugins,
-no system binaries in the required path. Packages are grouped in extras that a
+no system binaries in the required path. Python itself is the one prerequisite;
+when it is missing, the assistant installs it with the learner's permission
+(skills/course-generator/python-setup.md), and everything else is installed here. Packages are grouped in extras that a
 course declares in course.yaml (`requires:`), and `study.py setup` installs
 exactly those into a single virtual environment shared by every course.
 """
@@ -30,6 +32,9 @@ EXTRAS: dict[str, list[tuple[str, str, str]]] = {
     "speech": [("edge_tts", "edge-tts", "text-to-speech for dictations (languages module, optional)"),
                ("faster_whisper", "faster-whisper", "speech recognition for pronunciation checks (optional)")],
 }
+NO_VENV = ("this Python cannot create a virtual environment with pip (some Linux distributions ship it "
+           "without the venv module, e.g. without the python3-venv package); use a Python that can, such as "
+           "one installed with uv, and run setup with it")
 OPTIONAL_BINARIES = {"pdftoppm": "fallback PDF renderer (not needed when pypdfium2 is installed)",
                      "ffmpeg": "only to cut or convert media by hand"}
 
@@ -154,7 +159,14 @@ def setup(extras: list[str], upgrade: bool = False) -> dict:
     created = False
     if not python.exists():
         folder.parent.mkdir(parents=True, exist_ok=True)
-        venv.EnvBuilder(with_pip=True, clear=False).create(str(folder))
+        try:
+            venv.EnvBuilder(with_pip=True, clear=False).create(str(folder))
+        except (OSError, subprocess.CalledProcessError) as e:
+            shutil.rmtree(folder, ignore_errors=True)   # a half-made environment would look ready
+            raise StudyError(NO_VENV + f" ({e})", 3) from e
+        if not python.exists():
+            shutil.rmtree(folder, ignore_errors=True)
+            raise StudyError(NO_VENV, 3)
         created = True
     packages = sorted({pip for extra in extras for _, pip, _ in EXTRAS[extra]})
     cmd = [str(python), "-m", "pip", "install", "--disable-pip-version-check", "--quiet"]

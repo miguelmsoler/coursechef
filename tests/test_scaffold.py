@@ -222,3 +222,64 @@ def test_set_kit_records_a_moved_kit(course, run, tmp_path, capsys):
     events = course.events.read_bytes()
     run("check")
     assert course.events.read_bytes() == events            # nothing but course.yaml and the skills changed
+
+
+# --------------------------------------------------------------------------- course inside its material
+
+def nested_setup(tmp_path):
+    """A copy of the example material with a proposal whose material_root points at it."""
+    import shutil
+    material = tmp_path / "my material"
+    shutil.copytree(EXAMPLE / "material", material)
+    cfg = load_yaml(EXAMPLE / "proposal/course.yaml")
+    cfg["course"]["material_root"] = material.as_posix()
+    config = tmp_path / "course.yaml"
+    config.write_text(dump_yaml(cfg), encoding="utf-8")
+    return material, config
+
+
+def generate(config, dest, **kw):
+    return scaffold.new_course(str(config), str(EXAMPLE / "proposal/guide.md"), str(EXAMPLE / "proposal/units.yaml"),
+                               dest, locale_path=str(EXAMPLE / "proposal/locale.yaml"), **kw)
+
+
+def test_scaffold_new_accepts_a_course_inside_the_material(tmp_path, clock):
+    from coursechef import inventory
+    material, config = nested_setup(tmp_path)
+    before = inventory.scan(material, probe_pdfs=False)
+    dest = material / "my course"
+    (dest / "_proposal").mkdir(parents=True)        # the proposal stage: only drafts so far
+    for name in ("course.yaml", "units.yaml", "guide.md"):
+        (dest / "_proposal" / name).write_text("draft\n", encoding="utf-8")
+    during = inventory.scan(material, probe_pdfs=False)
+    assert during["files"] == before["files"] and during["skipped_course_folders"] == ["my course"]
+    assert generate(config, dest, dry_run=True)["valid"]
+    generate(config, dest)
+    assert (dest / "course.yaml").exists() and (dest / "tools" / "study.py").exists()
+    after = inventory.scan(material, probe_pdfs=False)
+    assert after["files"] == before["files"], "the nested course must never be inventoried as material"
+    assert after["keys_detected"] == before["keys_detected"] and after["skipped_course_folders"] == ["my course"]
+
+
+def test_inventory_ignores_a_nested_course_at_any_depth(tmp_path, clock):
+    from coursechef import inventory
+    material, config = nested_setup(tmp_path)
+    before = [f["path"] for f in inventory.scan(material, probe_pdfs=False)["files"]]
+    generate(config, material / "01_sets" / "course")
+    scanned = inventory.scan(material, probe_pdfs=False)
+    assert [f["path"] for f in scanned["files"]] == before
+    assert scanned["skipped_course_folders"] == ["01_sets/course"]
+    assert [f["path"] for f in inventory.scan(material, probe_pdfs=False, exclude=["02_functions"])["files"]] \
+        == [p for p in before if not p.startswith("02_functions/")]
+
+
+def test_a_course_is_never_the_material_folder_nor_inside_the_kit(tmp_path, clock):
+    material, config = nested_setup(tmp_path)
+    with pytest.raises(StudyError, match="is the material folder itself"):
+        generate(config, material, dry_run=True)
+    with pytest.raises(StudyError, match="inside the kit"):
+        generate(config, KIT / "never-here", dry_run=True)
+    assert not (KIT / "never-here").exists()
+    problems = scaffold.location_problems(tmp_path / "course", KIT.parent.as_posix(), KIT)
+    assert any("the kit" in p and "inside the material" in p for p in problems)
+    assert scaffold.location_problems(material / "course", material.as_posix(), KIT) == []

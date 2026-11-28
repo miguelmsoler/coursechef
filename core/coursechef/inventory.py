@@ -27,6 +27,8 @@ KINDS = {
     "archive": {".zip", ".tar", ".gz", ".7z", ".rar"},
 }
 SKIP_DIRS = {"__pycache__", "node_modules"}   # plus every hidden (dot) folder: tool and sync metadata
+PROPOSAL_DIR = "_proposal"                      # where the generator drafts a course before approval
+PROPOSAL_FILES = ("course.yaml", "units.yaml", "guide.md", "locale.yaml")
 KEY_RE = re.compile(r"(?<![a-z])(sol(?:ution|ucion|ucao|ucoes|utions|uciones|vta|n|s)?|answers?|answer[-_ ]?key|"
                     r"keys?|claves?|respuestas?|gabarito|corrig[eé]s?|l[oö]sung(?:en)?|teacher|instructor|solved)"
                     r"(?![a-z])", re.I)
@@ -91,15 +93,64 @@ def guess_material_type(files: list[dict]) -> tuple[str, list[str]]:
     return "mixed", reasons
 
 
-def scan(root: str | Path, probe_pdfs: bool = True, max_probe: int = 25) -> dict:
+def is_course_folder(folder: Path) -> bool:
+    """A generated course, or a destination that so far holds only the generator's proposal.
+
+    The learner may choose to keep a course inside its own material folder; such a folder is
+    output of the kit, never material, so every scan leaves it out."""
+    if (folder / "course.yaml").is_file() and ((folder / "tools" / "study.py").is_file()
+                                               or (folder / "progress").is_dir()):
+        return True
+    proposal = folder / PROPOSAL_DIR
+    return proposal.is_dir() and any((proposal / name).is_file() for name in PROPOSAL_FILES)
+
+
+def course_folders(root: str | Path) -> list[str]:
+    """Relative paths (POSIX) of the course folders nested inside a material folder."""
+    root = Path(root)
+    found: list[str] = []
+
+    def walk(folder: Path) -> None:
+        try:
+            children = sorted(p for p in folder.iterdir() if p.is_dir())
+        except OSError:
+            return
+        for child in children:
+            if child.name in SKIP_DIRS or child.name.startswith("."):
+                continue
+            if is_course_folder(child):
+                found.append(child.relative_to(root).as_posix())
+            else:
+                walk(child)
+
+    if root.is_dir():
+        walk(root)
+    return found
+
+
+def material_files(root: str | Path, exclude: list[str] | None = None):
+    """Every file of the material: hidden folders, caches and nested course folders left out
+    (plus the relative paths in `exclude`)."""
+    root = Path(root)
+    skipped = [*course_folders(root), *(Path(e).as_posix().strip("/") for e in exclude or [])]
+    for path in sorted(root.rglob("*")):
+        if not path.is_file():
+            continue
+        rel = path.relative_to(root)
+        if any(part in SKIP_DIRS or part.startswith(".") for part in rel.parts[:-1]):
+            continue
+        posix = rel.as_posix()
+        if any(posix == s or posix.startswith(s + "/") for s in skipped):
+            continue
+        yield path
+
+
+def scan(root: str | Path, probe_pdfs: bool = True, max_probe: int = 25, exclude: list[str] | None = None) -> dict:
     root = Path(root)
     if not root.is_dir():
         raise StudyError(f"{root} is not a folder", 2)
     files: list[dict] = []
-    for path in sorted(root.rglob("*")):
-        if not path.is_file() or any(part in SKIP_DIRS or part.startswith(".")
-                                     for part in path.relative_to(root).parts[:-1]):
-            continue
+    for path in material_files(root, exclude):
         rel = path.relative_to(root).as_posix()
         kind = kind_of(path)
         try:
@@ -131,8 +182,9 @@ def scan(root: str | Path, probe_pdfs: bool = True, max_probe: int = 25) -> dict
                         f"locating only, never for quoting")
     if not keys:
         warnings.append("no answer keys detected by name: check whether solutions are inside the books")
+    nested = course_folders(root)
     return {
-        "root": str(root), "material_type": material_type, "material_type_reasons": reasons,
+        "root": str(root), "skipped_course_folders": nested, "material_type": material_type, "material_type_reasons": reasons,
         "counts": dict(Counter(f["kind"] for f in files)), "files": files,
         "keys_detected": keys, "scanned_or_ocr": scans, "warnings": warnings,
         "suggested_modules": suggest_modules(files, material_type),

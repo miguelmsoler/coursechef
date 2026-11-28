@@ -15,6 +15,7 @@ import shutil
 from pathlib import Path
 
 from . import events as events_mod
+from . import inventory as inventory_mod
 from . import locale as locale_mod
 from . import maintenance, stats
 from . import state as state_mod
@@ -114,7 +115,8 @@ def draft_config(course_id: str, title: str, language: str, modules: list[str], 
         requires += [e for e in meta.get("extras") or [] if e not in requires]
     cfg = _union(cfg, getattr(load_adapter(adapter), "CONFIG_DEFAULTS", {}))
     material_path = Path(material)
-    if material_path.is_dir() and any(material_path.rglob("*.pdf")) and "pdf" not in requires:
+    if material_path.is_dir() and "pdf" not in requires and any(
+            f.suffix.lower() == ".pdf" for f in inventory_mod.material_files(material_path)):
         requires.insert(0, "pdf")
     cfg["course"].update(id=course_id, title=title, material_root=str(material),
                          material_language=material_language)
@@ -127,6 +129,35 @@ def draft_config(course_id: str, title: str, language: str, modules: list[str], 
     cfg["modules"], cfg["adapter"], cfg["requires"] = list(modules), adapter, requires
     cfg["maintenance"]["session_name"] = f"{course_id}-fix"
     return cfg
+
+
+def _inside(child: Path, parent: Path) -> bool:
+    try:
+        child.relative_to(parent)
+        return True
+    except ValueError:
+        return False
+
+
+def location_problems(dest: Path, material: str | None, kit: Path) -> list[str]:
+    """Where a course may be generated. The course may live inside its material folder if the
+    learner chooses so (every scan leaves a course folder out), but never in the kit, never in
+    the material folder itself, and the kit must not sit inside the material."""
+    dest, kit = dest.resolve(), kit.resolve()
+    problems = []
+    if _inside(dest, kit):
+        problems.append(f"the course folder {dest} is inside the kit {kit}: choose a folder outside it")
+    if material:
+        mat = Path(material).expanduser()
+        mat = (mat if mat.is_absolute() else dest / mat).resolve()   # relative to the course, as Course reads it
+        if dest == mat:
+            problems.append(f"the course folder is the material folder itself ({mat}): choose another folder "
+                            f"(a subfolder of the material is fine)")
+        elif _inside(mat, dest):
+            problems.append(f"the material {mat} is inside the course folder {dest}: choose another folder")
+        if _inside(kit, mat):
+            problems.append(f"the kit {kit} is inside the material folder {mat}: keep the kit somewhere else")
+    return problems
 
 
 def resolve_locale(cfg: dict, locale_path: str | None) -> tuple[dict, list[str], list[str], str | None]:
@@ -342,6 +373,7 @@ def new_course(config_path: str, guide_path: str, index_path: str, dest: str | P
     cfg = normalize_config(raw)
     cfg["kit_root"] = kit_root().as_posix()   # where maintenance finds the templates (`scaffold set-kit`)
     problems = validate_config(cfg)
+    problems += location_problems(dest, cfg["course"].get("material_root"), kit_root())
     for extra in cfg.get("requires") or []:
         if extra not in EXTRAS:
             problems.append(f"requires: unknown extra {extra!r}")

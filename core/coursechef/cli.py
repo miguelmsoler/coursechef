@@ -576,12 +576,13 @@ def cmd_fix(a, course):
 
 def cmd_inventory(a, course):
     from . import inventory
-    inv = inventory.scan(a.material, probe_pdfs=not a.no_probe)
+    inv = inventory.scan(a.material, probe_pdfs=not a.no_probe, exclude=a.exclude)
     text = json.dumps(inv, ensure_ascii=False, indent=2)
     if a.out:
         atomic_write(a.out, text + "\n")
         summary = {k: inv[k] for k in ("root", "material_type", "material_type_reasons", "counts",
-                                       "keys_detected", "scanned_or_ocr", "warnings", "suggested_modules")}
+                                       "keys_detected", "scanned_or_ocr", "warnings", "suggested_modules",
+                                       "skipped_course_folders")}
         summary["written_to"] = a.out
         out(summary, True)
     else:
@@ -881,6 +882,8 @@ def build_parser() -> argparse.ArgumentParser:
     x.add_argument("material")
     x.add_argument("--out")
     x.add_argument("--no-probe", action="store_true", help="do not open PDFs")
+    x.add_argument("--exclude", action="append", default=[], metavar="REL",
+                   help="a subfolder to leave out (repeatable); nested course folders are always left out")
 
     g = group("pdf", "PDF probe, page images, text layer")
     x = add("probe", "pages, outline, kind of text layer", g)

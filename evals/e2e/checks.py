@@ -354,6 +354,16 @@ def sha_tree(root: Path, skip: tuple[str, ...] = ()) -> dict[str, str]:
     return out
 
 
+def material_tree(material: Path, dest: Path) -> dict[str, str]:
+    """sha256 of the material, leaving out the course folder when the learner chose to keep the
+    course inside the material folder (it is output, not material)."""
+    try:
+        rel = Path(dest).resolve().relative_to(Path(material).resolve()).as_posix()
+    except ValueError:
+        return sha_tree(material)
+    return sha_tree(material, skip=(rel + "/",))
+
+
 def kit_tree(root: Path) -> dict[str, int]:
     """File list and sizes of the kit, ignoring caches, local maintenance files and results."""
     out = {}
@@ -422,7 +432,7 @@ def stage1_checks(ctx: dict) -> list[dict]:
     extra = sorted(top - ALLOWED_TOP)
     out.append(result("s1.tree_allowlist", not extra, f"unexpected top-level entries: {extra}" if extra else "ok", "",
                       "data"))
-    out.append(result("s1.material_untouched", sha_tree(ctx["material"]) == ctx["snapshots"]["material"],
+    out.append(result("s1.material_untouched", material_tree(ctx["material"], dest) == ctx["snapshots"]["material"],
                       "material hashes compared", "", "data"))
     kit_now = kit_tree(ctx["kit"])
     diff = sorted(k for k in set(kit_now) | set(ctx["snapshots"]["kit"])

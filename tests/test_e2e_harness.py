@@ -608,3 +608,19 @@ def test_a_capped_stage1_does_not_skip_stage2(tmp_path, monkeypatch):
     assert len(calls) == 5
     report = json.loads((tmp_path / "results.json").read_text(encoding="utf-8"))
     assert report["stage1_stopped_by_cost"] and not report["stopped_by_cost"]
+
+
+def test_material_untouched_ignores_a_course_kept_inside_the_material(tmp_path):
+    material = tmp_path / "material"
+    (material / "ch1").mkdir(parents=True)
+    (material / "ch1" / "text.md").write_text("one\n", encoding="utf-8")
+    dest = material / "my course"
+    before = checks.material_tree(material, dest)
+    (dest / "progress").mkdir(parents=True)
+    (dest / "course.yaml").write_text("x\n", encoding="utf-8")
+    (dest / "progress" / "events.jsonl").write_text("{}\n", encoding="utf-8")
+    assert checks.material_tree(material, dest) == before          # the course is output, not material
+    (material / "ch1" / "text.md").write_text("changed\n", encoding="utf-8")
+    assert checks.material_tree(material, dest) != before          # a real change is still caught
+    outside = tmp_path / "elsewhere"
+    assert checks.material_tree(material, outside) == checks.sha_tree(material)
