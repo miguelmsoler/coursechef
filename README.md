@@ -109,10 +109,13 @@ delete that folder (and the kit folder).
 - For one session: start Claude Code from any folder with
   `claude --plugin-dir "/path/to/study-kit"`.
 - Permanently: the kit is also a plugin marketplace of its own. In a Claude Code session, run
-  `/plugin marketplace add /path/to/study-kit` (or the repository it was cloned from), then
-  `/plugin install study-kit@study-kit`. In one step, on recent versions:
-  `/plugin install study-kit --marketplace <owner>/<repo>`. The generator's short description
-  is then loaded in every session.
+  `/plugin marketplace add /path/to/study-kit`, then `/plugin install study-kit@study-kit`.
+  The generator's short description is then loaded in every session. Add it from your clone
+  of the kit, as shown: Claude Code then reads it in place, and the courses you generate record
+  that folder as the kit. Adding the marketplace from the remote repository instead
+  (`/plugin install study-kit --marketplace <owner>/<repo>`) installs a cached copy that is
+  replaced on every plugin update; courses generated that way should be pointed at your clone
+  afterwards with `scaffold set-kit` (step 5).
 
 **3. Generate the course.** In that session, write in the language you want to learn in, for
 example:

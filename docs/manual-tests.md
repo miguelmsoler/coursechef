@@ -25,6 +25,8 @@ browser; write down the system, the browser, their versions and the result.
 | 6 | Accents, spaces, quotes | a file whose name has spaces, accents, an apostrophe and `&` | the page opens and plays; its title shows the name exactly |
 | 7 | Whole file | `python core/study.py audio play "<file>" --window` (no start or end) | plays from the start to the end of the file |
 | 8 | Several pages | run row 1 twice with different segments | the second run replaces the page (one `player.html` in the scratch folder); no stale segment plays |
+| 8b | Linux: snap browsers | on Ubuntu with Firefox or Chromium installed as a snap, run row 1 | the page opens and plays. If the browser says the file was not found (a snap browser cannot read the system temp folder or hidden folders in your home), the tools gave no error: note it, then set `STUDYKIT_TMP` to a normal, non-hidden folder in your home (for example `~/studykit-tmp`) and run row 1 again |
+| 8c | macOS: Safari | with Safari as the default browser, run row 1 with the audio in your Documents or Downloads folder | the page in the temp folder loads and plays the audio from the other folder; if Safari refuses the local file, note its message |
 | 9 | No browser | on a system without a default browser (or with it disabled) | Windows: the console player opens in a window of its own with the segment; elsewhere: the system player opens the file and the command says `os-default` |
 
 ## Audio in the console (`audio play` without `--window`)
