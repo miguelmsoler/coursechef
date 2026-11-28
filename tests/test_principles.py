@@ -242,3 +242,71 @@ def test_the_offer_to_advance_comes_from_the_tool():
     assert "advance_offer" in session and "word for word" in session
     assert "No new work offered" not in session
     assert "While it is open, never\noffer extra work" in session
+
+
+# --------------------------------------------------------------------------- the user only talks to Claude
+
+DEVELOPER_HEADING = "## For developers and contributors"
+# What a command looks like in prose or a code block. Case-sensitive: "Claude Code" is the product,
+# `claude plugin ...` is a command.
+USER_COMMAND_RE = re.compile(r"\bpython3?\s|study\.py|(?:^|\s|`)cd\s|\bclaude\s+[-a-z]|\bgit\s+[a-z]|\bpip\s+install|"
+                             r"\bwinget\b|\bcurl\b|\bbrew\s|\bsudo\b|\buv\s+[a-z]|(?:^|\s|`)/plugin\b|--[a-z]")
+
+
+def test_readme_user_sections_have_no_commands():
+    """The learner uses only Claude Code and asks in words: commands live in the developer section."""
+    text = (KIT / "README.md").read_text(encoding="utf-8")
+    assert text.count(DEVELOPER_HEADING) == 1, "the README needs exactly one developer section"
+    user, developer = text.split(DEVELOPER_HEADING)
+    found = [line for line in user.splitlines() if USER_COMMAND_RE.search(line)]
+    assert not found, f"commands in the README's user sections: {found}"
+    for asked in ("Generate a course from", "Update this course's tools", "I want to study in", "I moved the kit"):
+        assert asked in user, f"the README should show the user asking: {asked!r}"
+    for command in ("scaffold upgrade-tools", "scaffold render", "scaffold set-language", "scaffold set-kit",
+                    "python -m pytest", "claude plugin install"):
+        assert command in developer, f"the developer section should document `{command}`"
+
+
+def test_readme_command_detector_catches_commands():
+    for line in ("python core/study.py doctor", "cd /path/to/course", "run `claude plugin install x`",
+                 "/plugin marketplace add .", "git pull", "pip install pyyaml", "use --dest"):
+        assert USER_COMMAND_RE.search(line), line
+    for line in ("Open Claude Code in the kit folder", "a handful of pip packages", "say \"what's on today\""):
+        assert not USER_COMMAND_RE.search(line), line
+
+
+def test_generator_installs_python_with_permission():
+    skill = (KIT / "skills" / "course-generator" / "SKILL.md").read_text(encoding="utf-8")
+    setup = (KIT / "skills" / "course-generator" / "python-setup.md").read_text(encoding="utf-8")
+    assert "python-setup.md" in skill and "after asking permission" in skill
+    assert "never types commands" in skill
+    for needle in ("python --version", "python3 --version", "py -3 --version", "uv python install 3.12",
+                   "uv python find 3.12", "winget install", "Do not install anything before a yes",
+                   "not on this session's PATH", "doctor --extras", "setup"):
+        assert needle in setup, needle
+    assert "Microsoft Store" in setup, "a placeholder `python` must not count as a working Python"
+
+
+def test_generator_accepts_a_course_inside_the_material_only_by_choice():
+    skill = (KIT / "skills" / "course-generator" / "SKILL.md").read_text(encoding="utf-8")
+    assert "never inside the material folder" not in skill
+    assert "A subfolder of the material folder is fine" in skill and "never\n   propose it yourself" in skill
+    readme = (KIT / "README.md").read_text(encoding="utf-8").split(DEVELOPER_HEADING)[0]
+    assert "must not be inside" not in readme
+
+
+def test_maintenance_skill_covers_what_the_learner_asks_in_words():
+    fix = _template("skills/fix/SKILL.md")
+    for command in ("scaffold upgrade-tools --dest .", "scaffold render --dest .", "scaffold set-language --dest .",
+                    "scaffold set-kit --dest .", "claude plugin marketplace add"):
+        assert command in fix, command
+    assert "## What the learner asks for in words" in fix and "## The kit moved" in fix
+    description = fix.split("\n---\n")[0]
+    for phrase in ("update the course tools", "I want to study in English", "I moved the kit"):
+        assert phrase in description, phrase
+
+
+def test_courses_find_python_without_it_on_the_path():
+    claude_md = _template("CLAUDE.md")
+    assert "python3" in claude_md and "py -3" in claude_md and "~/.coursechef/venv" in claude_md
+    assert "Requests about the system, not the studying" in claude_md

@@ -10,186 +10,66 @@ targets Claude Code; the core is assistant-neutral so that other assistants can 
 
 ## How it works
 
+You only need **Claude Code**. You never open a terminal or type a command: you tell Claude what
+you want, in your own words and language, and Claude does the rest, asking before it installs
+anything.
+
 1. You have a folder with the material of a course.
-2. You run the **generator** skill. It inventories the material, detects what kind it is,
-   checks what is installed, and proposes a study method and an index of units. **You approve
-   the method** before anything else happens.
-3. It generates the course in **another folder**: the method guide, the unit index, the
+2. You ask Claude to make a course from it. It looks at the material, works out what kind it
+   is, and proposes a study method and an index of units. **You approve the method** before
+   anything else happens.
+3. It generates the course in the folder you choose: the method guide, the unit index, the
    progress data, the tools, the assistant's instructions and all the study skills. The
    material itself is not copied or modified.
-4. You open the assistant in that folder whenever you want to study and say what you would
-   naturally say ("what's on today"). A separate maintenance session fixes the system when
-   something is wrong; study sessions never do.
+4. Whenever you want to study, you open Claude Code in the course folder and say what you would
+   naturally say ("what's on today"). Fixes and updates happen in a separate maintenance
+   conversation; study sessions never repair the system.
 
 ## You choose the language you learn in
 
-The kit itself is written in English, but **the learner chooses the language they study in**,
-and it can be any language. It is independent of the material's language: an English textbook
-can be studied in Japanese, a Portuguese course in Spanish.
+The kit itself is written in English, but **you choose the language you study in**, and it can
+be any language. It is independent of the material's language: an English textbook can be
+studied in Japanese, a Portuguese course in Spanish.
 
-- **How you choose it.** Just talk to the generator in the language you want to learn in: the
-  course is taught in the language you write in, even if you never name it. The generator
-  states it back in words before generating ("you will study in Brazilian Portuguese, `pt-BR`;
-  tell me if you prefer another language") and asks only if your messages mix languages. Saying
-  "I want to study in X" always wins. It is stored as a BCP-47 tag in `course.yaml`
-  (`learner.language`: `es-AR`, `pt-BR`, `ja`, `ar-EG`, `sr-Cyrl-RS`…).
-- **What changes.** Everything you read is in that language: the assistant's explanations and
-  corrections, and also the plan of the day, criterion names, progress details, weekdays and
-  the readable files under `progress/`, which come from the course's `locale.yaml` (scripts
-  write them, the assistant does not improvise them). Quotes from the material stay in the
-  material's own language.
-- **Every language goes the same way.** The kit ships only the English catalog
-  (`core/locales/en.yaml`). For any other language, Spanish included, the generator translates
-  it once for your course, the kit validates the translation (nothing missing, placeholders
-  intact) and you see a few sample sentences before you approve.
-- **Changing it later.** Ask the course's maintenance session (see "Maintenance"). It runs
-  `study.py scaffold set-language --dest <course> --language <tag>` from the kit, which rewrites
-  the course's strings and skills and keeps your whole record (log, scores, cards, position)
-  untouched. The method guide stays in the old language until you approve rewriting it.
-
-## Design in one paragraph
-
-Everything that can be done deterministically is done by a script: state, logging, scores,
-scheduling, lookups. The assistant spends judgment only on teaching. The learner's record is
-an append-only event log from which every number and every readable view is computed. The
-method (protocol, criteria, error types, intervals) is data in one configuration file, approved
-by the learner. Python is the only runtime and nothing beyond a handful of pip packages is ever
-installed. Why, in detail: [`docs/design.md`](docs/design.md) and
-[`docs/principles.md`](docs/principles.md).
-
-## Requirements
-
-- Python 3.9 or newer.
-- Claude Code, to use the generator and to study.
-- Python packages, by what you use. `study.py doctor` tells you exactly what is missing and
-  `study.py setup` installs it into one shared environment (`~/.coursechef/venv`):
-
-| What you use | Extra | Packages | System software |
-| --- | --- | --- | --- |
-| Any course | `core` | pyyaml | none |
-| Material in PDF | `pdf` | pypdf, pypdfium2, pillow | none (no poppler needed) |
-| `languages` module: listening practice | `audio` | miniaudio | none (falls back to the system player) |
-| `languages` module: synthesised speech, speech recognition | `speech` (optional, not built in yet) | edge-tts, faster-whisper | none |
-| `stem` module | — | — | none |
-| `video` module | — | — | the system's video player |
-| Developing the kit | `dev` | pytest | none |
-
-No Node, no browser plugins, no MCP servers, no media player to install: audio plays in the web
-browser with its own controls (segments, numbered lists, a confirmation that it started) and
-PDF pages open there too (`study.py media play|pdf`, [`docs/media.md`](docs/media.md)).
+- **How you choose it.** Just write to Claude in the language you want to learn in: the course is
+  taught in the language you write in, even if you never name it. Before generating, Claude
+  states it back in words ("you will study in Brazilian Portuguese; tell me if you prefer
+  another language") and asks only if your messages mix languages. Saying "I want to study in
+  X" always wins.
+- **What changes.** Everything you read is in that language: explanations and corrections, the
+  plan of the day, the names of the criteria, your progress. Quotes from the material stay in
+  the material's own language.
+- **Every language goes the same way.** The kit ships only English; for any other language,
+  Spanish included, Claude translates the course's wording once, the kit checks the translation,
+  and you see a few sample sentences before you approve.
+- **Changing it later.** Say so in the maintenance conversation ("I want to study in English").
+  Your whole record (log, scores, cards, position) is kept; only the wording changes. The method
+  guide is rewritten only if you approve it.
 
 ## Getting started
 
-You work with **three folders**, and nothing is copied between them:
+1. **Get the kit.** Download this repository (on its page: Code, then Download ZIP) and unpack
+   it anywhere, or ask Claude to download it for you into a folder you name. Leave it where it
+   is: your courses remember where it is.
+2. **Install the course generator.** Open Claude Code in the kit folder and say:
 
-1. **the kit**: this repository, cloned or unpacked once anywhere and left where it is;
-2. **your material**: the folder with the course material, which is only read, never changed;
-3. **a new, empty course folder**: where the course is generated. It must not be inside the
-   other two.
+   > Install the coursechef plugin from this folder (its README says how).
 
-Below, `/path/to/coursechef`, `/path/to/my-material` and `/path/to/my-new-course` stand for those
-three folders (on Windows, `D:\coursechef` and so on).
+   Then close and reopen Claude Code. The generator is now available in every conversation.
+3. **Make a course.** In any conversation, in the language you want to learn in, say for example:
 
-**1. Install once.** From the kit folder:
+   > Generate a course from the material in the Statistics folder on my desktop, into a new
+   > folder called Statistics course next to it.
 
-```
-python core/study.py doctor --extras pdf          # what is missing?
-python core/study.py setup --extras pdf           # installs it
-```
-
-Add `,audio` for courses with recordings (for example `--extras pdf,audio`). `doctor` names
-exactly what is missing and prints the one `setup` command that fixes it. `setup` creates a
-single Python environment shared by every course, in `~/.coursechef/venv` (`COURSECHEF_VENV`
-chooses another place), and every `study.py` command uses it by itself: nothing to activate. It
-installs only pip packages: no system programs, no Node, no browser plugins. To uninstall,
-delete that folder (and the kit folder).
-
-**2. Make the generator available in Claude Code**, in one of two ways:
-
-- For one session: start Claude Code from any folder with
-  `claude --plugin-dir "/path/to/coursechef"`.
-- Permanently: the kit is also a plugin marketplace of its own. In a Claude Code session, run
-  `/plugin marketplace add /path/to/coursechef`, then `/plugin install coursechef@coursechef`.
-  The generator's short description is then loaded in every session. Add it from your clone
-  of the kit, as shown: Claude Code then reads it in place, and the courses you generate record
-  that folder as the kit. Adding the marketplace from the remote repository instead
-  (`/plugin install coursechef --marketplace <owner>/<repo>`) installs a cached copy that is
-  replaced on every plugin update; courses generated that way should be pointed at your clone
-  afterwards with `scaffold set-kit` (step 5).
-
-**3. Generate the course.** In that session, write in the language you want to learn in, for
-example:
-
-> Generate a course from `/path/to/my-material` into `/path/to/my-new-course`.
-
-The generator (`skills/course-generator`) will:
-
-1. ask for what it does not know: who the learner is (what they already know, goal, time per
-   session); the language they learn in is the one they write in (stated back for
-   correction, asked only if unclear);
-2. check dependencies and offer the one command that installs what is missing;
-3. inventory the material: file kinds, probable answer keys, which PDFs are scans or OCR, the
-   material type and the modules that fit (`languages`, `stem`, `video`);
-4. draft the unit index, a full configuration and the learner-language strings, and write the
-   method guide in the language you chose, with a few sample sentences;
-5. **stop and ask for your approval**, explaining the method in plain language. Nothing is
-   written into the course folder before you approve (the proposal waits in its `_proposal/`
-   subfolder), and the material is never modified;
-6. generate the course, validate it, and extract only the first unit (later units are
-   extracted when you reach them);
-7. tell you how to start studying and how to open the maintenance session.
-
-**4. Study.** Open Claude Code **in the course folder**, with no plugin needed:
-
-```
-cd /path/to/my-new-course
-claude
-```
-
-and say "what's on today" (in your language). The course carries its own copy of the tools
-under `tools/`, so it keeps working even if the kit moves.
-
-**5. Maintenance and updates.** Problems are fixed in a second session opened in the course
-folder, following `.claude/prompts/<course-id>-fix.md` (see "Maintenance"). After updating the
-kit (`git pull` in the kit folder), bring a course up to date from the kit folder with:
-
-```
-python core/study.py scaffold upgrade-tools --dest /path/to/my-new-course   # refresh its tools
-python core/study.py scaffold render --dest /path/to/my-new-course          # re-render its skills
-```
-
-Neither touches the progress data, the guide or the index. The course records where the kit is
-(`kit_root` in its `course.yaml`), because maintenance needs the kit's templates;
-`python tools/study.py doctor` inside the course says whether it is still there. If you moved
-the kit, record the new place with
-`python core/study.py scaffold set-kit --dest /path/to/my-new-course --kit /path/to/coursechef`.
-
-The same generation by hand, without an assistant, on the bundled example:
-
-```
-python core/study.py inventory scan examples/mini-course/material --no-probe
-python core/study.py scaffold new --config examples/mini-course/proposal/course.yaml --guide examples/mini-course/proposal/guide.md --index examples/mini-course/proposal/units.yaml --locale examples/mini-course/proposal/locale.yaml --dest <an empty folder>
-```
-
-## What a generated course contains
-
-```
-<course>/
-  CLAUDE.md                     instructions for the assistant (rules, criteria, file map)
-  course.yaml                   the course and the learner: language, method, criteria, error types
-  locale.yaml                   everything the tools say to the learner, in the learning language
-  guide.md                      the method guide you approved
-  sources/units.yaml            index of units, sections, pages, resources
-  sources/units/<id>/           extracted text and exercises (no answers), one unit at a time
-  keys/<id>/                    answer keys, kept apart so they are never shown early
-  progress/events.jsonl         the record: one line per item, card, review, note
-  progress/state.yaml           where you are and today's plan
-  progress/*.md                 readable views (journal, cards, errors, questions), generated
-  tools/                        the study tools; the course works without this repository
-  .claude/skills/<id>-*/        session, grader, tutor, progress, special-lesson, prepare, fix
-  .claude/prompts/<id>-fix.md   how to start the maintenance session
-  .claude/fix/                  incident inbox and maintenance history
-```
+   Name any folder you like for the course, or let Claude propose one. Claude asks what it
+   needs to know about you (what you already know, your goal, how long you study per session).
+   If Python or one of the free packages the course needs is missing, Claude asks for your
+   permission and installs it itself. Then it proposes the method and **waits for your
+   approval**; nothing is generated before you say yes. Finally it prepares the first unit
+   (later units are prepared when you reach them).
+4. **Study.** Open Claude Code **in the course folder** and say "what's on today" (in your
+   language). The course carries its own copy of the tools, so it keeps working even if the kit
+   moves.
 
 ## What a study session looks like
 
@@ -222,23 +102,124 @@ today"). Then:
 Other things you can say: "how am I doing" (progress against the criteria),
 "cards", "I have 15 minutes", "let's close the session".
 
-## Maintenance
+## Maintenance and changes
 
-Study sessions never repair the system. They file incidents. To process them, open a second
-session in the course folder, rename it `<course-id>-fix` and follow
-`.claude/prompts/<course-id>-fix.md`. Method changes always need your approval. Fixes that
-belong to the kit are made here, with a test, and reach a course with:
+Study sessions never repair the system: when something goes wrong they report it and carry on.
+Repairs and changes happen in a **maintenance conversation**: open Claude Code in the course
+folder, say "this is the maintenance session" (in your language), and then ask in your own
+words. For example:
+
+- "Process the reported problems." Claude reads what the study sessions reported, proposes
+  fixes, and asks you before any change to the method.
+- "Update this course's tools." After a new version of the kit, Claude updates the kit (with
+  your permission), then brings the course's tools and skills up to date. Your progress, guide
+  and index are not touched.
+- "I want to study in English." The course switches language and keeps your whole record.
+- "I moved the kit to my Tools folder." Claude records the new place, so maintenance and
+  updates keep working, and re-installs the generator from there.
+
+## What a generated course contains
+
+```
+<course>/
+  CLAUDE.md                     instructions for the assistant (rules, criteria, file map)
+  course.yaml                   the course and the learner: language, method, criteria, error types
+  locale.yaml                   everything the tools say to the learner, in the learning language
+  guide.md                      the method guide you approved
+  sources/units.yaml            index of units, sections, pages, resources
+  sources/units/<id>/           extracted text and exercises (no answers), one unit at a time
+  keys/<id>/                    answer keys, kept apart so they are never shown early
+  progress/events.jsonl         the record: one line per item, card, review, note
+  progress/state.yaml           where you are and today's plan
+  progress/*.md                 readable views (journal, cards, errors, questions), generated
+  tools/                        the study tools; the course works without this repository
+  .claude/skills/<id>-*/        session, grader, tutor, progress, special-lesson, prepare, fix
+  .claude/prompts/<id>-fix.md   how to start the maintenance session
+  .claude/fix/                  incident inbox and maintenance history
+```
+
+## Design in one paragraph
+
+Everything that can be done deterministically is done by a script: state, logging, scores,
+scheduling, lookups. The assistant spends judgment only on teaching. The learner's record is
+an append-only event log from which every number and every readable view is computed. The
+method (protocol, criteria, error types, intervals) is data in one configuration file, approved
+by the learner. Python is the only runtime and, besides Python itself, nothing beyond a handful
+of pip packages is ever installed. Why, in detail: [`docs/design.md`](docs/design.md) and
+[`docs/principles.md`](docs/principles.md).
+
+## For developers and contributors
+
+Everything below is what Claude runs on your behalf, written out for people who work on the
+kit or prefer the command line.
+
+### Requirements
+
+- Python 3.9 or newer (the generator installs it when missing, after asking:
+  [`skills/course-generator/python-setup.md`](skills/course-generator/python-setup.md),
+  decision in [`docs/pending-decisions.md`](docs/pending-decisions.md) §13).
+- Claude Code, to use the generator and to study.
+- Python packages, by what you use. `study.py doctor` tells you exactly what is missing and
+  `study.py setup` installs it into one shared environment (`~/.coursechef/venv`;
+  `COURSECHEF_VENV` chooses another place). Every `study.py` command uses it by itself; to
+  uninstall, delete that folder and the kit folder.
+
+| What you use | Extra | Packages | System software |
+| --- | --- | --- | --- |
+| Any course | `core` | pyyaml | none |
+| Material in PDF | `pdf` | pypdf, pypdfium2, pillow | none (no poppler needed) |
+| `languages` module: listening practice | `audio` | miniaudio | none (falls back to the system player) |
+| `languages` module: synthesised speech, speech recognition | `speech` (optional, not built in yet) | edge-tts, faster-whisper | none |
+| `stem` module | — | — | none |
+| `video` module | — | — | the system's video player |
+| Developing the kit | `dev` | pytest | none |
+
+No Node, no browser plugins, no MCP servers, no media player to install: audio plays in the web
+browser with its own controls (segments, numbered lists, a confirmation that it started) and
+PDF pages open there too (`study.py media play|pdf`, [`docs/media.md`](docs/media.md)).
+
+### By hand
+
+Install once, from the kit folder (add `,audio` for courses with recordings):
+
+```
+python core/study.py doctor --extras pdf          # what is missing?
+python core/study.py setup --extras pdf           # installs it
+```
+
+The generator as a plugin: `claude --plugin-dir "/path/to/coursechef"` for one session, or
+permanently `claude plugin marketplace add "/path/to/coursechef"` and then
+`claude plugin install coursechef@coursechef` (inside a session: `/plugin marketplace add ...`,
+`/plugin install coursechef@coursechef`). Add it from your clone of the kit: Claude Code reads it
+in place and generated courses record that folder as the kit. A marketplace added from the
+remote repository installs a cached copy replaced on every update; point courses generated that
+way at your clone with `scaffold set-kit`.
+
+Generation without an assistant, on the bundled example:
+
+```
+python core/study.py inventory scan examples/mini-course/material --no-probe
+python core/study.py scaffold new --config examples/mini-course/proposal/course.yaml --guide examples/mini-course/proposal/guide.md --index examples/mini-course/proposal/units.yaml --locale examples/mini-course/proposal/locale.yaml --dest <an empty folder>
+```
+
+The course folder may be a subfolder of the material: every inventory scan leaves course
+folders out. It may not be the material folder itself or lie inside the kit, and the kit may
+not lie inside the material; `scaffold new` refuses those.
+
+Maintenance commands, run from the kit (none touches the progress data, the guide or the index):
 
 ```
 python core/study.py scaffold upgrade-tools --dest <course>     # refresh the course's tools
 python core/study.py scaffold render --dest <course>            # re-render its skills and instructions
+python core/study.py scaffold set-language --dest <course> --language <tag> --dry-run   # then without --dry-run
+python core/study.py scaffold set-kit --dest <course> --kit <the kit>                   # the kit moved
 ```
 
-Neither command touches the progress data, the guide or the index. To change the learning
-language: `python core/study.py scaffold set-language --dest <course> --language <tag>` (add
-`--dry-run` first to see what it needs; `--locale FILE` with the translation for any language but English).
+`set-language` needs `--locale FILE` with the translation for any language but English. A
+course records where the kit is (`kit_root` in its `course.yaml`); `python tools/study.py doctor`
+inside the course says whether it is still there.
 
-## Repository layout
+### Repository layout
 
 ```
 core/                 assistant-neutral core
@@ -258,7 +239,7 @@ docs/                 design.md, principles.md, multilingual.md, evals.md, pendi
                       media.md
 ```
 
-## Tests and evals
+### Tests and evals
 
 ```
 python -m pytest                                          # always: free, about a minute
