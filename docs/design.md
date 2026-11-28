@@ -42,6 +42,12 @@ by one command (`study.py setup`). `study.py doctor` reports exactly what is mis
 that command. No Node, no browser plugins or MCP servers in core, no system binaries in the
 required path.
 
+The learner never runs these commands: the assistant does, after asking in plain words. Python
+itself is the one prerequisite, and when it is missing the generator installs it with the
+learner's permission (uv first, then the system's own installer; see
+`skills/course-generator/python-setup.md` and `pending-decisions.md` §13). uv only bootstraps
+Python; nothing in the kit runs on it.
+
 Why: the earlier courses accumulated installs (a PDF toolkit, speech models, a browser
 automation plugin, Node scripts, an external PDF viewer and audio player). Each was a source of
 friction and of incidents.
