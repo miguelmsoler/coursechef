@@ -10,7 +10,7 @@ today's plan), `unit` (where it applies). Optional: `note`.
 | `type` | Required | Optional | Meaning |
 | --- | --- | --- | --- |
 | `item` | `source`, `exercise`, `item`, `response`, `key`, `correct` | `scores`, `reason`, `tags`, `attempt`, `errors`, `segment`, `focus` | one gap or item of an exercise, with the learner's literal answer |
-| `aggregate` | `source`, `exercise`, `correct`, `total` | `errors`, `segment`, `text` | a subtotal without per-item detail (words of a dictated sentence); replaces the items of that exercise in scores |
+| `aggregate` | `source`, `exercise`, `correct`, `total` | `item`, `attempt`, `scores`, `reason`, `errors`, `segment`, `text` | a subtotal without per-item detail (words of a dictated sentence); replaces the items of that exercise in scores; with `item`, the highest `attempt` of that item counts, and only if it scores |
 | `production` | `source`, `units` | `errors`, `text`, `segment` | free production (text, derivation, explanation), judged by a rubric |
 | `rating` | `source`, `value`, `scale_max` | `segment` | a self-assessment |
 | `question` | `text`, `level`, `status` | `tags`, `segment` | a doubt and the hint level reached (1–5); `status`: `open`, `resolved` |
@@ -25,7 +25,8 @@ today's plan), `unit` (where it applies). Optional: `note`.
 
 - `scores` (default true): whether the item enters percentages. `scores: false` requires
   `reason`: `no_key`, `induced`, `key_seen`, `ambiguous`, `above_ceiling`, `open`,
-  `tutor_help`, `step_up`. The item is still logged with its real `correct`.
+  `tutor_help`, `step_up`, `media_defect` (the audio or image given was defective: the item is
+  given again and logged with a higher `attempt`). The item is still logged with its real `correct`.
 - `errors`: `[{tag, error, form, severity, counts}]`; `severity`: `severe`, `minor`,
   `notation`. Notation errors do not count toward tag triggers unless `counts: true`.
 - `exercise`, `item` and `card` are stored as text ("1", not 1).

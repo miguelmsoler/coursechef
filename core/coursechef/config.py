@@ -24,6 +24,7 @@ SCORE_EXCLUSION_REASONS = [
     "open",              # open question: the key is only a model answer
     "tutor_help",        # a doubt resolved mid-exercise revealed the answer
     "step_up",           # deliberately one step above the ceiling, model in view
+    "media_defect",      # the audio or image given was defective (cut, garbled, wrong word): retried
 ]
 FLOOR_REASONS = {"induced", "key_seen", "ambiguous", "tutor_help"}
 

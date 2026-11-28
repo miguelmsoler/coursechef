@@ -30,7 +30,8 @@ HINT_LEVELS = [1, 2, 3, 4, 5]
 TYPES: dict[str, tuple[list[str], list[str]]] = {
     "item": (["source", "exercise", "item", "response", "key", "correct"],
              ["scores", "reason", "tags", "attempt", "errors", "segment", "focus"]),
-    "aggregate": (["source", "exercise", "correct", "total"], ["errors", "segment", "text"]),
+    "aggregate": (["source", "exercise", "correct", "total"],
+                  ["item", "attempt", "scores", "reason", "errors", "segment", "text"]),
     "production": (["source", "units"], ["errors", "text", "segment"]),
     "rating": (["source", "value", "scale_max"], ["segment"]),
     "question": (["text", "level", "status"], ["tags", "segment"]),
@@ -168,6 +169,13 @@ def validate_event(e: dict, cfg: dict, unit_ids: set[str] | None = None) -> list
         c, t = e["correct"], e["total"]
         if not (isinstance(c, int) and isinstance(t, int) and 0 <= c <= t and t > 0):
             problems.append(f"{where}: aggregate needs integers with 0 <= correct <= total and total > 0")
+        scores = e.get("scores", True)
+        if not isinstance(scores, bool):
+            problems.append(f"{where}: scores must be true or false")
+        elif scores is False and e.get("reason") not in SCORE_EXCLUSION_REASONS:
+            problems.append(f"{where}: an aggregate that does not score needs reason in {SCORE_EXCLUSION_REASONS}")
+        if e.get("attempt", 1) not in (1, 2, 3):
+            problems.append(f"{where}: attempt must be 1, 2 or 3")
         if e.get("errors") is not None:
             problems += _check_errors(e["errors"], where, tags_ok)
     elif kind == "production":

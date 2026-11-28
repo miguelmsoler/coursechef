@@ -40,8 +40,10 @@ def ratio(events: list[dict], unit: str | None, sources: list[str] | None) -> di
     """Official score and floor for the scoring items of some sources in one unit
     (`unit=None`: every unit; `sources=None`: every source).
 
-    official: items that score, highest attempt per item; an `aggregate` event
-              replaces the items of its (source, exercise).
+    official: items that score, highest attempt per item; `aggregate` events replace the
+              items of their (source, exercise). Aggregates with the same `item` are attempts
+              at one thing (a re-dictated sentence): the highest attempt is the one that counts,
+              and only if it scores. Without `item`, every aggregate counts on its own.
     floor:    official plus excluded items with a known key whose exclusion
               could flatter the score (induced, key_seen, ambiguous, tutor_help),
               counted as failures.
@@ -75,7 +77,16 @@ def ratio(events: list[dict], unit: str | None, sources: list[str] | None) -> di
             if e.get("reason") in FLOOR_REASONS and e.get("key") is not None:
                 floor_extra += 1
     for (_, source, exercise), group in sorted(aggregates.items()):
+        latest: dict[str, dict] = {}
         for e in group:
+            key = str(e["item"]) if e.get("item") is not None else "#" + str(e.get("id"))
+            if key not in latest or e.get("attempt", 1) >= latest[key].get("attempt", 1):
+                latest[key] = e
+        for e in latest.values():
+            if not e.get("scores", True):
+                excluded.append({"id": e.get("id"), "exercise": exercise, "item": e.get("item"),
+                                 "reason": e.get("reason")})
+                continue
             correct += e["correct"]
             total += e["total"]
             per_exercise[exercise][0] += e["correct"]

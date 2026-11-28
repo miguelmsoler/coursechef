@@ -61,7 +61,8 @@ correction with a summary of what was recorded.
    - `response`: what the learner wrote, **literal, always**; `key` (or `null`);
      `correct` (`true` / `false` / `null`);
    - `scores: false` plus `reason` when it must not count: `no_key`, `induced`, `key_seen`,
-     `ambiguous`, `above_ceiling`, `open`, `tutor_help`, `step_up`;
+     `ambiguous`, `above_ceiling`, `open`, `tutor_help`, `step_up`, `media_defect` (the audio or
+     image given was defective; the item is given again as `attempt` 2);
    - `tags` from the closed list ({{tags_list}});
    - `errors` when one confusion spans several gaps (one record, on the first item) or to mark
      `severity` (`severe`, `minor`, `notation`).

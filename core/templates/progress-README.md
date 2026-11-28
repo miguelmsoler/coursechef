@@ -53,7 +53,7 @@ any event: `note` (free text).
 | `type` | Required fields | Optional |
 | --- | --- | --- |
 | `item` | `source`, `exercise`, `item`, `response` (literal, always), `key` (or null), `correct` (true/false/null) | `scores` (default true), `reason`, `tags`, `attempt` (1–3), `errors`, `segment`, `focus` |
-| `aggregate` | `source`, `exercise`, `correct`, `total` (integers; e.g. words right in a dictated sentence) | `errors`, `segment`, `text` |
+| `aggregate` | `source`, `exercise`, `correct`, `total` (integers; e.g. words right in a dictated sentence) | `item` (the sentence number), `attempt`, `scores`, `reason`, `errors`, `segment`, `text` |
 | `production` | `source`, `units` (sentences, steps or lines produced) | `errors`, `text`, `segment` |
 | `rating` | `source`, `value`, `scale_max` (a self-assessment) | `segment` |
 | `question` | `text`, `level` (hint level reached, 1–5), `status` (`open`/`resolved`) | `tags`, `segment` |
@@ -69,7 +69,9 @@ any event: `note` (free text).
 - `source` must be one of: {{sources_list}}.
 - Tags must be one of: {{tags_list}}.
 - An item with `scores: false` needs `reason`: `no_key`, `induced`, `key_seen`, `ambiguous`,
-  `above_ceiling`, `open`, `tutor_help` or `step_up`. It is still logged with its real `correct`.
+  `above_ceiling`, `open`, `tutor_help`, `step_up` or `media_defect` (the audio or image given
+  was defective; it is given again and logged as `attempt` 2). It is still logged with its real
+  `correct`.
 - `errors` is a list of `{tag, error, form, severity}` with `severity` = `severe`, `minor` or
   `notation` (notation slips are recorded and can make a card, but never lower a score or
   trigger a special lesson). One confusion repeated in several gaps is **one** error record,

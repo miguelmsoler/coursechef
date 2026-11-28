@@ -50,6 +50,58 @@ def test_voids_and_amends_change_scores():
     assert (r["correct"], r["total"], r["floor"]) == (0, 1, 0.0)
 
 
+def agg(n, item_n=None, correct=9, total=10, **extra):
+    fields = dict(type="aggregate", source="exercise", exercise="d1", correct=correct, total=total, **extra)
+    if item_n is not None:
+        fields["item"] = str(item_n)
+    return ev(n, **fields)
+
+
+def test_a_voided_aggregate_stops_scoring():
+    """A void on an aggregate used to be ignored: the aggregate kept counting."""
+    raw = [agg(1, 1, 3, 10), agg(2, 2, 8, 8),
+           {"id": "20260302-003", "t": "2026-03-02 10:05", "type": "void", "ref": ["20260302-001"],
+            "reason_code": "induced", "reason": "x"}]
+    r = stats.ratio(events_mod.effective(raw), "01", ["exercise"])
+    assert (r["correct"], r["total"]) == (8, 8)
+    assert [x["reason"] for x in r["excluded"]] == ["induced"]
+
+
+def test_a_redictated_sentence_counts_once_its_last_attempt():
+    """Defective audio: attempt 1 is logged with scores: false (media_defect), the sentence is
+    dictated again with another voice and attempt 2 is what counts."""
+    events = [agg(1, 1, 2, 10, attempt=1, scores=False, reason="media_defect"),
+              agg(2, 1, 9, 10, attempt=2), agg(3, 2, 6, 6)]
+    r = stats.ratio(events, "01", ["exercise"])
+    assert (r["correct"], r["total"]) == (15, 16) and r["floor"] == r["value"]   # media_defect never lowers the floor
+    assert r["excluded"] == []                    # a superseded attempt is neither counted nor listed
+    # a non-scoring last attempt does not bring an earlier one back
+    events.append(agg(4, 2, 0, 6, attempt=2, scores=False, reason="media_defect"))
+    r = stats.ratio(events, "01", ["exercise"])
+    assert r["total"] == 10 and [x["reason"] for x in r["excluded"]] == ["media_defect"]
+
+
+def test_aggregates_without_item_each_count():
+    events = [agg(1), agg(2), agg(3, correct=5)]
+    assert (lambda r: (r["correct"], r["total"]))(stats.ratio(events, "01", ["exercise"])) == (23, 30)
+
+
+def test_aggregate_attempt_fields_are_validated(run):
+    dictated = {"type": "aggregate", "source": "exercise", "exercise": "d1", "item": 1, "correct": 2, "total": 10}
+    run("events", "add", data=dict(dictated, scores=False), expect=3)                  # needs a reason
+    run("events", "add", data=dict(dictated, scores=False, reason="bad"), expect=3)
+    run("events", "add", data=dict(dictated, attempt=4), expect=3)
+    run("events", "add", data=dict(dictated, scores=False, reason="media_defect"))
+    run("events", "add", data=dict(dictated, correct=9, attempt=2))
+    _, out = run("stats", "report", "--json")
+    assert (as_json(out)["criteria"][0]["correct"], as_json(out)["criteria"][0]["total"]) == (9, 10)
+    _, out = run("stats", "report", "--day", "--json")
+    day = as_json(out)
+    assert (day["total"]["correct"], day["total"]["total"]) == (9, 10)
+    _, out = run("events", "query", "--type", "aggregate")
+    assert '"item": "1"' in out                                  # identifiers are stored as text
+
+
 def test_rubric_and_rating_criteria():
     rubric = {"id": "p", "label": "production", "kind": "rubric", "sources": ["production"],
               "min_units": 4, "max_severe": 1}
