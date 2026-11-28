@@ -114,6 +114,7 @@ scans or OCR, warnings and suggested modules. Treat every guess as a guess:
   the start, one near the end). If the offset differs, find where it changes.
 - Decide the **modules** (`KIT/modules/README.md`): `languages`, `stem`, `video`, or none.
   They combine. A module is justified by what the material needs, not by its file types alone.
+  If a chosen module has a `recipe/` folder, follow its `recipe/00-overview.md`.
 
 ## 4. Draft the index
 

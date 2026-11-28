@@ -8,6 +8,8 @@ modules/<name>/
   module.yaml          summary, pip extras it needs, defaults merged into course.yaml
   fragments/<slot>.md  method text inserted into the generated instructions and skills
   claude/skills/<role>/SKILL.md   (optional) extra skill templates for the Claude adapter
+  recipe/00-overview.md           (optional) what the generator reads, only for this kind of course
+  examples/  schemas/             (optional) scripts a course may copy into its scripts/, and their data
 ```
 
 - `module.yaml: config` is merged into the drafted `course.yaml` (lists are united; a module's
@@ -21,7 +23,7 @@ modules/<name>/
 
 | Module | For | Extras | Adds |
 | --- | --- | --- | --- |
-| `languages` | Natural languages (textbook, audio) | `audio` (optional `speech`) | dictation, daily note, scene, interference tags, audio player |
+| `languages` | Natural languages (textbook, audio) | `audio` (optional `speech`) | dictation, daily note, scene, interference tags; a recipe (`recipe/`, `examples/`) for synthesised audio, pronunciation and review queues |
 | `stem` | Maths, physics, CS, engineering | none | problem sets, derivations, code checked by running it, explain-back |
 | `video` | Lecture videos with subtitles | none | transcripts from subtitles, timed segments, prediction pauses |
 

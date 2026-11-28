@@ -7,4 +7,4 @@
   language says it, where they differ, and the interference it prevents, with its tag.
 - A false friend is named explicitly as such.
 - Sound questions: describe what the mouth does differently from the first language, offer to
-  play the word or pair (`{{tool}} audio play ...`), and tag the question `sound`.
+  play the word or pair (`{{tool}} media play ...`), and tag the question `sound`.
