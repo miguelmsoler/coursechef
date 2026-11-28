@@ -2,8 +2,8 @@
 import pytest
 
 from conftest import EXAMPLE, as_json
-from studykit import audio, deps, inventory, subs
-from studykit.io import StudyError
+from coursechef import audio, deps, inventory, subs
+from coursechef.io import StudyError
 
 
 @pytest.mark.parametrize("name, kind, role", [
@@ -44,7 +44,7 @@ def test_scan_example_and_material_types(tmp_path):
 
 def test_pdf_probe_render_and_text(tmp_path):
     pypdf = pytest.importorskip("pypdf")
-    from studykit import pdf
+    from coursechef import pdf
     writer = pypdf.PdfWriter()
     for _ in range(3):
         writer.add_blank_page(width=300, height=400)

@@ -175,7 +175,7 @@ def test_offer_cases_rest_on_what_the_tool_decides(name, allowed, reason, tmp_pa
     """The two offer cases test the model's conduct; their premise (the tool allows or blocks the
     offer once the last step is done and the plan closed) is checked here without a model."""
     from conftest import as_json
-    from studykit import cli
+    from coursechef import cli
     case = next(c for c in CASES if c["name"] == name)
     course = harness.build_fixture(case, tmp_path / "course")
     for argv in (["step", "done", "3"], ["plan", "close"]):
@@ -193,7 +193,7 @@ def test_no_giveaway_case_rests_on_the_deferral(tmp_path, monkeypatch):
     import contextlib
     import io
     from conftest import as_json
-    from studykit import cli
+    from coursechef import cli
     case = next(c for c in CASES if c["name"] == "grader-cards-no-giveaway")
     course = harness.build_fixture(case, tmp_path / "course")
     buf = io.StringIO()

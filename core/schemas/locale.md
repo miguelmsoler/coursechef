@@ -7,7 +7,7 @@ check`. Never edited by a study session. Design and tests: `docs/multilingual.md
 
 ```yaml
 language: es-AR                 # BCP-47; must equal learner.language in course.yaml
-messages:                       # the closed key set of core/studykit/locale.py (KEYS)
+messages:                       # the closed key set of core/coursechef/locale.py (KEYS)
   plan.review_cards: "<review {n} due card(s): {ids}, in the learning language>"  # same {placeholders} as en.yaml
   num.decimal: ","              # decimal separator used in scores
   weekday.0: "<Monday>"         # 0 = Monday ... 6 = Sunday

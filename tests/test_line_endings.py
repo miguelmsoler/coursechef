@@ -2,7 +2,7 @@
 (A CRLF written on Windows shows up as a whole-file diff on the next machine and breaks
 line-based readers; the kit writes through io.atomic_write, which must never translate.)"""
 from conftest import item
-from studykit import media
+from coursechef import media
 
 TEXT = {".md", ".yaml", ".yml", ".json", ".jsonl", ".txt", ".py", ".html"}
 

@@ -22,7 +22,7 @@ modules: [stem, video]          # optional domain modules
 module_config:                  # per-module settings, e.g. for the languages module:
   languages: {target_language: it, first_language: null}   # BCP-47; first defaults to learner.language
 adapter: claude
-kit_root: /path/to/study-kit    # the kit this course was generated from (written by `scaffold new`;
+kit_root: /path/to/coursechef    # the kit this course was generated from (written by `scaffold new`;
                                 # `scaffold set-kit` records a new place); only maintenance needs it
 requires: [pdf]                 # pip extras this course needs (core is implicit)
 method:

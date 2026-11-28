@@ -21,13 +21,13 @@ from pathlib import Path
 KIT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(KIT / "core"))
 
-from studykit import cli, scaffold  # noqa: E402
-from studykit import events as events_mod  # noqa: E402
-from studykit import maintenance  # noqa: E402
-from studykit import state as state_mod  # noqa: E402
-from studykit.config import Course  # noqa: E402
-from studykit.io import dump_yaml, load_yaml  # noqa: E402
-from studykit.locale import is_valid_tag  # noqa: E402
+from coursechef import cli, scaffold  # noqa: E402
+from coursechef import events as events_mod  # noqa: E402
+from coursechef import maintenance  # noqa: E402
+from coursechef import state as state_mod  # noqa: E402
+from coursechef.config import Course  # noqa: E402
+from coursechef.io import dump_yaml, load_yaml  # noqa: E402
+from coursechef.locale import is_valid_tag  # noqa: E402
 
 EXAMPLE = KIT / "examples" / "mini-course"
 CASES = Path(__file__).resolve().parent / "cases"
@@ -130,7 +130,7 @@ def build_fixture(case: dict, dest: Path) -> Course:
     """A fresh mini course with unit 01 extracted, then the case's setup commands."""
     fixture = case.get("fixture") or {}
     os.environ["STUDY_NOW"] = fixture.get("now", "2026-03-02 10:00")
-    os.environ["STUDYKIT_NO_REEXEC"] = "1"
+    os.environ["COURSECHEF_NO_REEXEC"] = "1"
     proposal = EXAMPLE / "proposal"
     work = dest.parent / (dest.name + "-work")
     work.mkdir(parents=True, exist_ok=True)

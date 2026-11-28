@@ -2,8 +2,8 @@
 import pytest
 
 from conftest import as_json
-from studykit import state as state_mod
-from studykit.io import StudyError, load_yaml
+from coursechef import state as state_mod
+from coursechef.io import StudyError, load_yaml
 
 
 def test_new_state_is_valid():

@@ -2,7 +2,7 @@
 
 Every course plays audio and shows PDF pages the same way, with nothing to install: Python
 writes a page, the browser plays it with its own controls, JavaScript drives it. The code is one
-self-contained file, `core/studykit/media.py` (standard library only; `pypdfium2` optional for
+self-contained file, `core/coursechef/media.py` (standard library only; `pypdfium2` optional for
 page images), which a course can also copy and run alone (`python media.py ...`).
 
 ## Commands
@@ -90,7 +90,7 @@ the result of each row.
 | 11 | Missing or unplayable file | a `.txt` renamed to `.mp3` | the page says the item could not be played; the command answers `error` |
 | 12 | Server closes | close the tab, wait 16 minutes, run `media status` | `server: false`; the next `media play` starts a new server |
 | 13 | No server | `media play "<file>" --no-server` | the page opens as a local file and plays; the answer says `not_confirmed` |
-| 14 | Linux: snap browsers | Ubuntu with Firefox or Chromium as a snap, rows 1 and 13 | row 1 works (it uses the local server); if row 13 shows "file not found", set `STUDYKIT_TMP` to a normal, non-hidden folder in your home and try again |
+| 14 | Linux: snap browsers | Ubuntu with Firefox or Chromium as a snap, rows 1 and 13 | row 1 works (it uses the local server); if row 13 shows "file not found", set `COURSECHEF_TMP` to a normal, non-hidden folder in your home and try again |
 | 15 | PDF in the browser | `media pdf "<pdf>" --page 150` | the PDF opens in the browser at page 150 |
 | 16 | PDF viewer | in `course.yaml`, `media: {pdf_viewer: ["<viewer>", "<its page flag>", "{page}", "{file}"]}`; run row 15 | the viewer opens at page 150; with its reuse flag, a second call reuses its window |
 | 17 | Page image | `media page-image "<pdf>" --page 150 --out p.png` | a PNG of that page; without pypdfium2, a clear error naming it |

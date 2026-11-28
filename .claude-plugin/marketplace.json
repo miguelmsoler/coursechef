@@ -1,12 +1,12 @@
 {
-  "name": "study-kit",
-  "description": "The study-kit plugin: generates study courses from a folder of course material.",
+  "name": "coursechef",
+  "description": "The coursechef plugin: generates study courses from a folder of course material.",
   "owner": {
-    "name": "study-kit maintainers"
+    "name": "coursechef maintainers"
   },
   "plugins": [
     {
-      "name": "study-kit",
+      "name": "coursechef",
       "source": "./",
       "description": "Generates self-contained study courses (method guide, unit index, progress tracking, study skills) from a folder of course material."
     }

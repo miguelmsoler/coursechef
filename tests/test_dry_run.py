@@ -9,7 +9,7 @@ import hashlib
 import pytest
 
 from conftest import EXAMPLE, as_json, item
-from studykit import cli
+from coursechef import cli
 
 
 def snapshot(root):

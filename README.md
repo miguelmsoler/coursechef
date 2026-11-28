@@ -1,4 +1,4 @@
-# study-kit
+# coursechef
 
 Turns a folder of course material into a course you can study with an AI assistant, one
 session at a time, with the assistant acting as a study companion that knows what comes next,
@@ -62,7 +62,7 @@ installed. Why, in detail: [`docs/design.md`](docs/design.md) and
 - Python 3.9 or newer.
 - Claude Code, to use the generator and to study.
 - Python packages, by what you use. `study.py doctor` tells you exactly what is missing and
-  `study.py setup` installs it into one shared environment (`~/.studykit/venv`):
+  `study.py setup` installs it into one shared environment (`~/.coursechef/venv`):
 
 | What you use | Extra | Packages | System software |
 | --- | --- | --- | --- |
@@ -87,8 +87,8 @@ You work with **three folders**, and nothing is copied between them:
 3. **a new, empty course folder**: where the course is generated. It must not be inside the
    other two.
 
-Below, `/path/to/study-kit`, `/path/to/my-material` and `/path/to/my-new-course` stand for those
-three folders (on Windows, `D:\study-kit` and so on).
+Below, `/path/to/coursechef`, `/path/to/my-material` and `/path/to/my-new-course` stand for those
+three folders (on Windows, `D:\coursechef` and so on).
 
 **1. Install once.** From the kit folder:
 
@@ -99,7 +99,7 @@ python core/study.py setup --extras pdf           # installs it
 
 Add `,audio` for courses with recordings (for example `--extras pdf,audio`). `doctor` names
 exactly what is missing and prints the one `setup` command that fixes it. `setup` creates a
-single Python environment shared by every course, in `~/.studykit/venv` (`STUDYKIT_VENV`
+single Python environment shared by every course, in `~/.coursechef/venv` (`COURSECHEF_VENV`
 chooses another place), and every `study.py` command uses it by itself: nothing to activate. It
 installs only pip packages: no system programs, no Node, no browser plugins. To uninstall,
 delete that folder (and the kit folder).
@@ -107,13 +107,13 @@ delete that folder (and the kit folder).
 **2. Make the generator available in Claude Code**, in one of two ways:
 
 - For one session: start Claude Code from any folder with
-  `claude --plugin-dir "/path/to/study-kit"`.
+  `claude --plugin-dir "/path/to/coursechef"`.
 - Permanently: the kit is also a plugin marketplace of its own. In a Claude Code session, run
-  `/plugin marketplace add /path/to/study-kit`, then `/plugin install study-kit@study-kit`.
+  `/plugin marketplace add /path/to/coursechef`, then `/plugin install coursechef@coursechef`.
   The generator's short description is then loaded in every session. Add it from your clone
   of the kit, as shown: Claude Code then reads it in place, and the courses you generate record
   that folder as the kit. Adding the marketplace from the remote repository instead
-  (`/plugin install study-kit --marketplace <owner>/<repo>`) installs a cached copy that is
+  (`/plugin install coursechef --marketplace <owner>/<repo>`) installs a cached copy that is
   replaced on every plugin update; courses generated that way should be pointed at your clone
   afterwards with `scaffold set-kit` (step 5).
 
@@ -162,7 +162,7 @@ Neither touches the progress data, the guide or the index. The course records wh
 (`kit_root` in its `course.yaml`), because maintenance needs the kit's templates;
 `python tools/study.py doctor` inside the course says whether it is still there. If you moved
 the kit, record the new place with
-`python core/study.py scaffold set-kit --dest /path/to/my-new-course --kit /path/to/study-kit`.
+`python core/study.py scaffold set-kit --dest /path/to/my-new-course --kit /path/to/coursechef`.
 
 The same generation by hand, without an assistant, on the bundled example:
 
@@ -243,7 +243,7 @@ language: `python core/study.py scaffold set-language --dest <course> --language
 ```
 core/                 assistant-neutral core
   study.py            (entry point of the tools; copied into each course under tools/)
-  studykit/           state, events, stats, cards, planner, units, inventory, pdf, subs, audio, deps, scaffold, locale
+  coursechef/           state, events, stats, cards, planner, units, inventory, pdf, subs, audio, deps, scaffold, locale
   locales/            en.yaml: the English reference catalog (other languages are translated per course)
   schemas/            the data model, documented
   templates/          guide skeleton, data-folder READMEs

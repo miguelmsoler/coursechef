@@ -118,7 +118,7 @@ def main() -> int:
         return 1
 
     stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
-    root = Path(tempfile.gettempdir()) / "studykit-evals" / stamp
+    root = Path(tempfile.gettempdir()) / "coursechef-evals" / stamp
     results, spent, stopped = [], 0.0, False
     for case in cases:
         for n in range(args.runs):

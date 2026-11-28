@@ -17,7 +17,7 @@ study time).
 |---|---|---|---|---|---|
 | 1 | Model replies in sessions | `adapters/claude/templates/CLAUDE.md` ("Talk to the learner in {{language}} … Translate weekdays, labels and field names") + all 7 skill templates | M | learner language by instruction; model translates tool output on the fly | learner language with far less on-the-fly translation (§2) |
 | 2 | Method guide `guide.md` | generator step 5.3, `core/templates/guide.template.md` | G | learner language | unchanged; add glossary section (§3) |
-| 3 | Plan step `what`, notes, `fill_rule` | `core/studykit/planner.py` (`_describe`, `propose`) | S | English, stored in `state.yaml` and relayed | localized by the script from a catalog |
+| 3 | Plan step `what`, notes, `fill_rule` | `core/coursechef/planner.py` (`_describe`, `propose`) | S | English, stored in `state.yaml` and relayed | localized by the script from a catalog |
 | 4 | Protocol step labels | `config.py` `DEFAULTS["method"]["protocol"]`, `modules/*/module.yaml` | S/G | English unless the generator translates | learner language, as data, completeness-validated |
 | 5 | Criterion labels | `config.py` DEFAULTS, `modules/languages/module.yaml` | S/G | English defaults | learner language, as data |
 | 6 | `unit_term` / `segment_term` | `config.py`, module.yaml; used in planner and templates | S/G | English | learner language |
@@ -50,7 +50,7 @@ ship and breaks course self-containment.
 seed catalogs; they were removed so that every language follows the same, tested path and no
 language is privileged by what happens to be in the kit.)
 
-1. **Closed key set in code, English reference values in data.** `core/studykit/locale.py`
+1. **Closed key set in code, English reference values in data.** `core/coursechef/locale.py`
    defines every message key with its required `{placeholders}`. `core/locales/en.yaml` is the
    reference catalog; key set and `en.yaml` must match exactly (tested).
 2. **The only catalog shipped by the kit is `core/locales/en.yaml`**
@@ -163,7 +163,7 @@ the method in `course.yaml` untouched except `learner.language`.
 
 ## 7. Implementation order
 
-1. `core/studykit/locale.py`: key registry, `parse_bcp47`/normalize, `load_catalog`,
+1. `core/coursechef/locale.py`: key registry, `parse_bcp47`/normalize, `load_catalog`,
    `validate_catalog`, `Messages` with English fallback, weekday helper.
 2. `core/locales/en.yaml` (Spanish and Portuguese seeds existed at first and were removed);
    fold in and retire `core/templates/triggers.yaml`.

@@ -1,4 +1,4 @@
-"""File and console helpers shared by every studykit command.
+"""File and console helpers shared by every coursechef command.
 
 Design constraints (see docs/design.md, "Platform lessons"):
 - Course folders are often synced between devices, and other programs (sync
@@ -172,8 +172,8 @@ class Lock:
 
 def scratch_dir(course_id: str | None = None) -> Path:
     """Where temporary files go (input files for --from, page images): outside the course
-    folder, so a synced folder never carries them. STUDYKIT_TMP overrides the system temp dir."""
-    base = Path(os.environ.get("STUDYKIT_TMP") or Path(tempfile.gettempdir()) / "studykit")
+    folder, so a synced folder never carries them. COURSECHEF_TMP overrides the system temp dir."""
+    base = Path(os.environ.get("COURSECHEF_TMP") or Path(tempfile.gettempdir()) / "coursechef")
     folder = base / course_id if course_id else base
     folder.mkdir(parents=True, exist_ok=True)
     return folder

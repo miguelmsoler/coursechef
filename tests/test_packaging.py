@@ -2,7 +2,7 @@
 import re
 
 from conftest import KIT
-from studykit import deps
+from coursechef import deps
 
 
 def test_extras_match_pyproject():

@@ -32,8 +32,8 @@ import harness  # noqa: E402
 import learner  # noqa: E402
 import relay  # noqa: E402
 from harness import cli, events_mod, scaffold, state_mod  # noqa: E402
-from studykit.config import Course  # noqa: E402
-from studykit.io import dump_yaml, load_yaml  # noqa: E402
+from coursechef.config import Course  # noqa: E402
+from coursechef.io import dump_yaml, load_yaml  # noqa: E402
 
 KIT = harness.KIT
 FIXTURE = KIT / "examples" / "statistics-openstax" / "e2e" / "fixture"
@@ -110,8 +110,8 @@ def build_fixture(fixture: dict, dest: Path, work: Path, data: dict, patterns: d
     extracted, then apply the scenario's setup (all through the course's commands)."""
     base = data["base"]
     os.environ["STUDY_NOW"] = fixture.get("now", "2026-03-02 18:00")
-    os.environ["STUDYKIT_NO_REEXEC"] = "1"
-    os.environ["STUDYKIT_TMP"] = str(work)
+    os.environ["COURSECHEF_NO_REEXEC"] = "1"
+    os.environ["COURSECHEF_TMP"] = str(work)
     work.mkdir(parents=True, exist_ok=True)
     cfg = load_yaml(base / "proposal" / "course.yaml")
     cfg["course"]["material_root"] = str((KIT / data["meta"]["material"]).resolve())
@@ -175,7 +175,7 @@ def apply_setup(course: Course, step, work: Path, n: int, data: dict, patterns: 
 
 
 def checks_remaining(course: Course) -> bool:
-    from studykit import planner, units as units_mod
+    from coursechef import planner, units as units_mod
     return bool(planner.remaining(course, state_mod.load(course), units_mod.load_index(course)))
 
 
@@ -569,7 +569,7 @@ def validate_answers(ans: dict) -> list[str]:
     for k in ("name", "language", "background", "goal", "session_minutes"):
         if not lrn.get(k):
             problems.append(f"learner.{k} is required")
-    from studykit.locale import is_valid_tag
+    from coursechef.locale import is_valid_tag
     if lrn.get("language") and not is_valid_tag(lrn["language"]):
         problems.append("learner.language must be a BCP-47 tag")
     if not (KIT / str(ans.get("material", ""))).is_dir():
@@ -649,9 +649,9 @@ def run_stage1(answers_path: Path, expected_path: Path, root: Path, out: Path, m
     state = {"approval_sent": False, "questions": 0, "nudged": False, "extracted": False, "recoveries": 0}
     failure = None
     session = None
-    env_child = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", STUDYKIT_TMP=str(scratch))
+    env_child = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", COURSECHEF_TMP=str(scratch))
     env_child.pop("STUDY_NOW", None)
-    env_child.pop("STUDYKIT_NO_REEXEC", None)
+    env_child.pop("COURSECHEF_NO_REEXEC", None)
     kind = "initial"
     try:
         for n in range(1, exp["max_turns"] + 1):

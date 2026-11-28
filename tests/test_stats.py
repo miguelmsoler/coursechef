@@ -2,9 +2,9 @@
 import datetime as dt
 
 from conftest import as_json, item
-from studykit import events as events_mod
-from studykit import stats
-from studykit.locale import Messages
+from coursechef import events as events_mod
+from coursechef import stats
+from coursechef.locale import Messages
 
 
 def ev(n, **fields):

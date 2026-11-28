@@ -8,10 +8,10 @@ import pytest
 
 KIT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(KIT / "core"))
-os.environ["STUDYKIT_NO_REEXEC"] = "1"
+os.environ["COURSECHEF_NO_REEXEC"] = "1"
 
-from studykit import cli, scaffold  # noqa: E402
-from studykit.config import Course  # noqa: E402
+from coursechef import cli, scaffold  # noqa: E402
+from coursechef.config import Course  # noqa: E402
 
 EXAMPLE = KIT / "examples" / "mini-course"
 

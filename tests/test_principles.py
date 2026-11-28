@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 from conftest import KIT
-from studykit import cli
+from coursechef import cli
 
 TEXT_SOURCES = [
     *sorted((KIT / "adapters").rglob("*.md")), *sorted((KIT / "modules").rglob("*.md")),
@@ -120,7 +120,7 @@ def test_core_imports_only_stdlib_and_declared_packages():
     import ast
     import sys
     declared = {name for items in cli.deps.EXTRAS.values() for name, _, _ in items}
-    for path in (KIT / "core" / "studykit").glob("*.py"):
+    for path in (KIT / "core" / "coursechef").glob("*.py"):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             names = []
             if isinstance(node, ast.Import):
@@ -128,13 +128,13 @@ def test_core_imports_only_stdlib_and_declared_packages():
             elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
                 names = [node.module.split(".")[0]]
             for name in names:
-                assert name in sys.stdlib_module_names or name in declared or name == "studykit", \
+                assert name in sys.stdlib_module_names or name in declared or name == "coursechef", \
                     f"{path.name} imports {name}, which is neither stdlib nor declared in deps.EXTRAS"
 
 
 def test_module_metadata_is_consistent():
-    from studykit import scaffold
-    from studykit.config import CRITERION_KINDS
+    from coursechef import scaffold
+    from coursechef.config import CRITERION_KINDS
     slots = {"claude_md", "session", "grader", "tutor", "special_lesson", "prepare"}
     for folder in (KIT / "modules").iterdir():
         if not folder.is_dir():

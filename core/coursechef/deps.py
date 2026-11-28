@@ -35,7 +35,7 @@ OPTIONAL_BINARIES = {"pdftoppm": "fallback PDF renderer (not needed when pypdfiu
 
 
 def venv_dir() -> Path:
-    return Path(os.environ.get("STUDYKIT_VENV") or Path.home() / ".studykit" / "venv")
+    return Path(os.environ.get("COURSECHEF_VENV") or Path.home() / ".coursechef" / "venv")
 
 
 def venv_python(folder: Path | None = None) -> Path:
@@ -53,12 +53,12 @@ def in_shared_venv() -> bool:
 def reexec_in_venv(script: str, argv: list[str]) -> None:
     """If the shared environment exists and we are not in it, run the same command there.
     Skills can then always call plain `python tools/study.py ...`."""
-    if os.environ.get("STUDYKIT_NO_REEXEC") or in_shared_venv():
+    if os.environ.get("COURSECHEF_NO_REEXEC") or in_shared_venv():
         return
     python = venv_python()
     if not python.exists() or (argv and argv[0] == "setup"):
         return
-    env = dict(os.environ, STUDYKIT_NO_REEXEC="1")
+    env = dict(os.environ, COURSECHEF_NO_REEXEC="1")
     sys.exit(subprocess.call([str(python), "-I", script, *argv], env=env))
 
 

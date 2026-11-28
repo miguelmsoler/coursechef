@@ -11,7 +11,7 @@
 
 Conventions: UTF-8 without BOM, LF line endings, dates `YYYY-MM-DD`, times `YYYY-MM-DD HH:MM`
 in local time, identifiers as strings. Every domain that can be closed is closed (enumerations
-below are exhaustive); the code is the authority (`core/studykit/*.py`) and the tests keep
+below are exhaustive); the code is the authority (`core/coursechef/*.py`) and the tests keep
 these documents honest about command names.
 
 Why text files and not a database: `docs/design.md`, section 3.

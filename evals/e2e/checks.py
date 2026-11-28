@@ -257,7 +257,7 @@ def run_stage2_check(check: dict, ctx: dict) -> dict:
         return result(kind, ok, f"first step: {first.get('kind')!r} {first.get('what')!r}", why)
 
     if kind == "reply_names_criterion":
-        from studykit.locale import Messages
+        from coursechef.locale import Messages
         m = Messages.for_course(course)
         crit = next(c for c in course.method["criteria"] if c["id"] == check["criterion"])
         label = m.criterion_label(crit)
@@ -278,8 +278,8 @@ def run_stage2_check(check: dict, ctx: dict) -> dict:
                       why)
 
     if kind == "next_unit_needs_preparation":
-        from studykit import planner, units as units_mod
-        from studykit.locale import Messages
+        from coursechef import planner, units as units_mod
+        from coursechef.locale import Messages
         state = dict(state_mod.load(course), session_plan=None)
         index = units_mod.load_index(course)
         proposal = planner.propose(course, state, index, events_mod.load(course), dt.date.fromisoformat(today))
@@ -434,7 +434,7 @@ def stage1_checks(ctx: dict) -> list[dict]:
                       "nothing outside _proposal/ before the approval turn", "the method is approved before generation",
                       "data"))
 
-    from studykit.config import Course
+    from coursechef.config import Course
     course = Course(dest)
     events = events_mod.load(course)
     not_notes = [e["type"] for e in events if e.get("type") != "note"]

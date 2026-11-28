@@ -76,10 +76,10 @@ def ask(prompt: str, cwd: Path, model: str | None = None, session: str | None = 
     """Run one turn and return the parsed turn (texts, tools, session_id, cost, error, denials)."""
     cmd = build_argv(model, session, budget, tools, add_dirs, plugin_dir, binary=claude_binary())
     env = dict(os.environ)
-    env.pop("STUDYKIT_NO_REEXEC", None)
+    env.pop("COURSECHEF_NO_REEXEC", None)
     env["PYTHONDONTWRITEBYTECODE"] = "1"
     if scratch:
-        env.update(STUDYKIT_TMP=str(scratch), TMP=str(scratch), TEMP=str(scratch), TMPDIR=str(scratch))
+        env.update(COURSECHEF_TMP=str(scratch), TMP=str(scratch), TEMP=str(scratch), TMPDIR=str(scratch))
     env.update(env_extra or {})
     try:
         proc = subprocess.run(cmd, input=prompt.encode("utf-8"), cwd=str(cwd), env=env, capture_output=True,

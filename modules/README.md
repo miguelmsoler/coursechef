@@ -16,7 +16,7 @@ modules/<name>/
 - Fragment slots: `claude_md`, `session`, `grader`, `tutor`, `special_lesson`, `prepare`.
   A template pulls them in with `{{>slot}}`. Fragments may use the same `{{placeholders}}` as
   templates.
-- `extras` are groups of pip packages declared in `core/studykit/deps.py`. A module never
+- `extras` are groups of pip packages declared in `core/coursechef/deps.py`. A module never
   requires a system binary, a browser plugin or a second runtime.
 
 | Module | For | Extras | Adds |

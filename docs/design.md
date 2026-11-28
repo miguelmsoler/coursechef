@@ -37,7 +37,7 @@ How it shows:
 
 Python is the only runtime. The standard library first; when a package is needed it must be
 pip-installable with wheels, declared in one place (`pyproject.toml`, mirrored by
-`core/studykit/deps.py`), grouped in extras, and installed into one shared virtual environment
+`core/coursechef/deps.py`), grouped in extras, and installed into one shared virtual environment
 by one command (`study.py setup`). `study.py doctor` reports exactly what is missing and prints
 that command. No Node, no browser plugins or MCP servers in core, no system binaries in the
 required path.
@@ -148,7 +148,7 @@ translate" rule, a particular book's page offsets) are not modules: they go in t
   sources/units/<id>/  extracted text and exercises, no answers (incremental)
   keys/<id>/           answer keys, apart
   progress/            events.jsonl (truth), state.yaml (snapshot), generated views
-  tools/               a copy of study.py + studykit (the course is self-contained)
+  tools/               a copy of study.py + coursechef (the course is self-contained)
   <adapter files>      for Claude: CLAUDE.md, .claude/skills/<id>-*/, .claude/prompts/, .claude/fix/
 ```
 
@@ -188,7 +188,7 @@ approval message, and asks only when the messages are ambiguous; an explicit req
 material's language (quoted verbatim) and, in a language course, the target language (never
 translated wholesale). The design, its audit and its tests are in `multilingual.md`; in short:
 
-- `core/studykit/locale.py` holds the closed key set with its placeholders; `core/locales/en.yaml`
+- `core/coursechef/locale.py` holds the closed key set with its placeholders; `core/locales/en.yaml`
   is the English reference, the runtime fallback and the only catalog the kit ships. Every other
   language, Spanish included, gets a complete translation written by the generator for that
   course and validated by `locale validate`; no language is privileged by being in the kit.

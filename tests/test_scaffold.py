@@ -5,10 +5,10 @@ import re
 import pytest
 
 from conftest import EXAMPLE, KIT, as_json
-from studykit import scaffold
-from studykit.config import Course, normalize_config, validate_config
-from studykit.io import StudyError, dump_yaml, load_yaml, parse_yaml
-from studykit.locale import LOCALES, Messages, load_catalog
+from coursechef import scaffold
+from coursechef.config import Course, normalize_config, validate_config
+from coursechef.io import StudyError, dump_yaml, load_yaml, parse_yaml
+from coursechef.locale import LOCALES, Messages, load_catalog
 
 EXPECTED = [
     "course.yaml", "locale.yaml", "guide.md", "CLAUDE.md", "requirements.txt",
@@ -16,7 +16,7 @@ EXPECTED = [
     "sources/units.yaml", "sources/README.md", "keys/README.md",
     "progress/README.md", "progress/state.yaml", "progress/events.jsonl", "progress/journal.md",
     "progress/cards.md", "progress/errors.md", "progress/questions.md",
-    "tools/study.py", "tools/KIT_VERSION", "tools/studykit/cli.py", "tools/studykit/state.py",
+    "tools/study.py", "tools/KIT_VERSION", "tools/coursechef/cli.py", "tools/coursechef/state.py",
     ".claude/prompts/mini-sets-fix.md", ".claude/fix/inbox.jsonl", ".claude/fix/history.jsonl",
     ".claude/fix/history.md", ".claude/fix/others.md",
 ] + [f".claude/skills/mini-sets-{role}/SKILL.md"
@@ -32,7 +32,7 @@ def frontmatter(text):
 def test_tree_is_complete_and_valid(course, run):
     missing = [p for p in EXPECTED if not (course.root / p).exists()]
     assert not missing, missing
-    assert not (course.root / "tools" / "studykit" / "__pycache__").exists()
+    assert not (course.root / "tools" / "coursechef" / "__pycache__").exists()
     run("check")
     _, out = run("state", "show", "--json")
     s = as_json(out)
@@ -104,7 +104,7 @@ def test_every_module_generates_a_valid_course(tmp_path, clock, modules, capsys)
     cfg_file.write_text(dump_yaml(cfg), encoding="utf-8")
     dest = tmp_path / "out"
     scaffold.new_course(str(cfg_file), str(EXAMPLE / "proposal/guide.md"), str(EXAMPLE / "proposal/units.yaml"), dest)
-    from studykit import cli
+    from coursechef import cli
     assert cli.main(["check", "--course", str(dest)]) == 0
     assert cli.main(["plan", "propose", "--course", str(dest)]) == 0
     claude = (dest / "CLAUDE.md").read_text(encoding="utf-8")
@@ -141,12 +141,36 @@ def test_upgrade_tools_and_render_leave_progress_alone(course, run):
     assert guide == course.guide.read_bytes()
 
 
+def test_upgrade_tools_renames_a_course_from_before_the_rename(course):
+    """A course generated when the package was still called by the kit's former name upgrades
+    cleanly: the old package goes, the new one comes, its tools run, nothing else changes."""
+    import shutil
+    import subprocess
+    import sys
+    import os
+    tools = course.root / "tools"
+    legacy = tools / scaffold.LEGACY_PACKAGES[0]
+    shutil.copytree(tools / "coursechef", legacy)
+    shutil.rmtree(tools / "coursechef")
+    entry = tools / "study.py"
+    entry.write_text(entry.read_text(encoding="utf-8").replace("coursechef", scaffold.LEGACY_PACKAGES[0]),
+                     encoding="utf-8")
+    progress = {p.name: p.read_bytes() for p in course.progress.iterdir() if p.is_file()}
+    scaffold.upgrade_tools(course.root)
+    assert not legacy.exists() and (tools / "coursechef" / "cli.py").exists()
+    assert "from coursechef import" in entry.read_text(encoding="utf-8")
+    proc = subprocess.run([sys.executable, "-I", str(entry), "check", "--course", str(course.root)],
+                          capture_output=True, text=True, env=dict(os.environ, COURSECHEF_NO_REEXEC="1"))
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    assert {p.name: p.read_bytes() for p in course.progress.iterdir() if p.is_file()} == progress
+
+
 def test_course_tools_run_isolated_from_the_kit(course):
     """The generated course is self-contained: its own copy of the tools, run with python -I."""
     import os
     import subprocess
     import sys
-    env = dict(os.environ, STUDYKIT_NO_REEXEC="1", STUDY_NOW="2026-03-02 10:00")
+    env = dict(os.environ, COURSECHEF_NO_REEXEC="1", STUDY_NOW="2026-03-02 10:00")
     proc = subprocess.run([sys.executable, "-I", str(course.root / "tools" / "study.py"), "brief"],
                           cwd=str(course.root), capture_output=True, env=env)
     assert proc.returncode == 0, proc.stderr.decode("utf-8", "replace")
@@ -161,7 +185,7 @@ def test_course_tools_run_isolated_from_the_kit(course):
 # --------------------------------------------------------------------------- where the kit is (maintenance)
 
 def test_doctor_names_the_study_py_that_was_run(course):
-    from studykit import deps
+    from coursechef import deps
     tools = course.root / "tools" / "study.py"
     command = deps.setup_command(["pdf", "audio"], script=tools)
     assert command.startswith('python "') and command.endswith('tools/study.py" setup --extras pdf,audio')
@@ -171,7 +195,7 @@ def test_doctor_names_the_study_py_that_was_run(course):
     import os
     proc = subprocess.run([sys.executable, "-I", str(tools), "doctor", "--extras", "pdf", "--json"],
                           cwd=course.root, capture_output=True, text=True,
-                          env=dict(os.environ, STUDYKIT_NO_REEXEC="1"))
+                          env=dict(os.environ, COURSECHEF_NO_REEXEC="1"))
     report = json.loads(proc.stdout)
     assert report["kit"]["found"] is True and report["kit"]["path"] == KIT.as_posix()
     if report["fix"]:                                     # pdf missing here: the course's own tools are named
@@ -179,7 +203,7 @@ def test_doctor_names_the_study_py_that_was_run(course):
 
 
 def test_set_kit_records_a_moved_kit(course, run, tmp_path, capsys):
-    from studykit import cli
+    from coursechef import cli
     raw = load_yaml(course.config_path)
     assert raw["kit_root"] == KIT.as_posix()
     raw["kit_root"] = (tmp_path / "gone").as_posix()

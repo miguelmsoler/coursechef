@@ -3,7 +3,7 @@ import datetime as dt
 import json
 
 from conftest import as_json, item
-from studykit.locale import Messages
+from coursechef.locale import Messages
 
 
 def test_same_inputs_same_plan(course, run):
@@ -210,9 +210,9 @@ def test_second_session_the_same_day_gets_its_own_id(course, run):
 
 
 def test_daily_steps_are_left_out_of_a_later_session_the_same_day(course):
-    from studykit import planner
-    from studykit import state as state_mod
-    from studykit import units as units_mod
+    from coursechef import planner
+    from coursechef import state as state_mod
+    from coursechef import units as units_mod
     course.method["protocol"]["daily"] = [{"id": "note", "label": "daily note", "minutes": 5, "mode": "chat"}]
     index = units_mod.load_index(course)
     state = state_mod.load(course)

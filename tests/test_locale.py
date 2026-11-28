@@ -17,12 +17,12 @@ from pathlib import Path
 import pytest
 
 from conftest import EXAMPLE, KIT, as_json, item
-from studykit import cli, scaffold, stats
-from studykit import events as events_mod
-from studykit import locale as L
-from studykit import state as state_mod
-from studykit.config import Course
-from studykit.io import StudyError, dump_yaml, load_yaml, parse_yaml, read_text
+from coursechef import cli, scaffold, stats
+from coursechef import events as events_mod
+from coursechef import locale as L
+from coursechef import state as state_mod
+from coursechef.config import Course
+from coursechef.io import StudyError, dump_yaml, load_yaml, parse_yaml, read_text
 
 FIXTURES = KIT / "tests" / "fixtures" / "locales"
 CATALOGS = {p.stem: p for p in sorted((KIT / "core" / "locales").glob("*.yaml"))}
@@ -565,7 +565,7 @@ def test_22_no_english_literals_in_planner_and_stats():
     """Learner-facing prose in planner.py/stats.py must come from the catalog. English that is
     allowed there: docstrings, errors (model-facing) and the generated-view banner."""
     for name in ("planner.py", "stats.py"):
-        tree = ast.parse((KIT / "core" / "studykit" / name).read_text(encoding="utf-8"))
+        tree = ast.parse((KIT / "core" / "coursechef" / name).read_text(encoding="utf-8"))
         skip = set()
         for node in ast.walk(tree):
             if isinstance(node, (ast.FunctionDef, ast.ClassDef, ast.Module)) and ast.get_docstring(node):
@@ -581,8 +581,8 @@ def test_22_no_english_literals_in_planner_and_stats():
 
 
 ALLOWED_NON_ENGLISH = {   # functional vocabularies that recognise material written in other languages
-    "core/studykit/inventory.py": "file-name patterns for keys and exercises in several languages",
-    "core/studykit/units.py": "unit-number patterns in material file names",
+    "core/coursechef/inventory.py": "file-name patterns for keys and exercises in several languages",
+    "core/coursechef/units.py": "unit-number patterns in material file names",
     "tests/conftest.py": "a course path with a non-ASCII character (Windows path handling)",
     "tests/test_material.py": "material file names in other languages, which the inventory must recognise",
     "evals/behavior/harness.py": "stop words that tell the learner's language apart from English",

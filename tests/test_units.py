@@ -2,8 +2,8 @@
 import copy
 
 from conftest import EXAMPLE, as_json
-from studykit import inventory
-from studykit import units as units_mod
+from coursechef import inventory
+from coursechef import units as units_mod
 
 
 def base_index():

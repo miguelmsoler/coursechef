@@ -2,7 +2,7 @@
 import datetime as dt
 
 from conftest import as_json
-from studykit import cards as cards_mod
+from coursechef import cards as cards_mod
 
 SRS = {"intervals_days": [1, 3, 7, 21], "review_cap_per_day": 10, "new_cap_per_day": 10,
        "retire_after_passes_at_last": 2, "leech_lapses": 2}
@@ -118,7 +118,7 @@ def test_a_conditioned_hit_does_not_count_as_clean():
 
 
 def test_cli_conditioned_review_and_deferred_cards(course, run, clock):
-    from studykit.locale import Messages
+    from coursechef.locale import Messages
     run("cards", "add", data=[{"prompt": "\u2205 \u2286 ___ set", "answer": "every", "origin": "u1"},
                               {"prompt": "A \u2286 A holds for ___ set A", "answer": "Every", "origin": "u1"}])
     clock("2026-03-03 09:00")

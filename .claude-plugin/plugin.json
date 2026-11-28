@@ -1,5 +1,5 @@
 {
-  "name": "study-kit",
+  "name": "coursechef",
   "version": "0.1.0",
   "description": "Generates self-contained study courses (method guide, unit index, progress tracking, study skills) from a folder of course material.",
   "experimental": {

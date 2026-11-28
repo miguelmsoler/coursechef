@@ -31,7 +31,7 @@ for the same person, the same answers are asked each time.
 **Options.**
 - A (current default): per course only. Nothing outside the course folder; a course can be
   handed to someone else by editing one block.
-- B: a user-level profile file (for example `~/.studykit/learner.yaml`) that the generator
+- B: a user-level profile file (for example `~/.coursechef/learner.yaml`) that the generator
   reads as the default and copies into each course. Fewer questions; one more file outside the
   courses.
 
@@ -48,18 +48,18 @@ kit.
 <the kit>` for one session, and a permanent install from the marketplace the repository
 declares itself (`.claude-plugin/marketplace.json`, with the kit at its root as the only
 plugin): `/plugin marketplace add <the kit or its repository>`, then `/plugin install
-study-kit@study-kit`. A permanent install loads the generator's description in every session
+coursechef@coursechef`. A permanent install loads the generator's description in every session
 (a small constant context cost); `--plugin-dir` avoids it. `tests/test_packaging.py` checks
 that the marketplace manifest is valid and points at the plugin.
 
 ## 4. The shared Python environment
 
 **Situation.** `study.py setup` creates one virtual environment for all courses at
-`~/.studykit/venv` (outside any course folder, so synced folders never carry thousands of
+`~/.coursechef/venv` (outside any course folder, so synced folders never carry thousands of
 package files), and every `study.py` call re-runs itself inside it when it exists. Until
 `setup` is run, the tools use whatever Python runs them, which works if it has PyYAML.
 
-**Options.** A (current default): shared environment, overridable with `STUDYKIT_VENV`.
+**Options.** A (current default): shared environment, overridable with `COURSECHEF_VENV`.
 B: no environment management; document `pip install` into an existing Python.
 
 **Recommendation.** A. It is what makes "one command fixes it" true on a clean machine.

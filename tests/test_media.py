@@ -14,8 +14,8 @@ import zlib
 import pytest
 
 from conftest import KIT, as_json
-from studykit import audio, media
-from studykit.locale import KEYS, Messages
+from coursechef import audio, media
+from coursechef.locale import KEYS, Messages
 
 RATE = 10   # ten frames per second keeps the console arithmetic readable
 # spaces, accents, a slashed o, an apostrophe, & and # (meaningful in addresses): a valid file name everywhere
@@ -41,7 +41,7 @@ def test_media_py_is_self_contained():
     """Existing courses copy this one file: it imports only the standard library (pypdfium2 is
     optional) and nothing from the rest of the kit."""
     import sys
-    tree = ast.parse((KIT / "core" / "studykit" / "media.py").read_text(encoding="utf-8"))
+    tree = ast.parse((KIT / "core" / "coursechef" / "media.py").read_text(encoding="utf-8"))
     for node in ast.walk(tree):
         if isinstance(node, ast.ImportFrom):
             assert node.level == 0, "media.py must not import from the kit"
@@ -55,7 +55,7 @@ def test_media_py_is_self_contained():
 
 
 def test_every_label_is_in_the_catalog_with_the_same_placeholders():
-    from studykit.locale import placeholders
+    from coursechef.locale import placeholders
     en = Messages()
     for key, text in media.DEFAULT_LABELS.items():
         assert key in KEYS, key

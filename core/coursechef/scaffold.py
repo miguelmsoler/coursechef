@@ -66,7 +66,7 @@ def load_adapter(name: str):
     path = kit_root() / "adapters" / name / "adapter.py"
     if not path.exists():
         raise StudyError(f"adapter {name!r} is not implemented (no {path})", 2)
-    spec = importlib.util.spec_from_file_location(f"studykit_adapter_{name}", path)
+    spec = importlib.util.spec_from_file_location(f"coursechef_adapter_{name}", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)  # type: ignore[union-attr]
     return module
@@ -286,20 +286,24 @@ def render_text(text: str, ctx: dict, modules: list[dict], origin: str = "<templ
 
 # --------------------------------------------------------------------------- generation
 
+LEGACY_PACKAGES = ["study" + "kit"]   # earlier names of the tools package (the kit's former name)
+
+
 def _copy_tools(dest: Path) -> list[str]:
     kit = kit_root()
     tools = dest / "tools"
-    package = tools / "studykit"
-    if package.exists():
-        shutil.rmtree(package)
-    shutil.copytree(kit / "core" / "studykit", package, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    package = tools / "coursechef"
+    for old in (package, *(tools / name for name in LEGACY_PACKAGES)):
+        if old.exists():   # a course from before the rename carries the package under its old name
+            shutil.rmtree(old)
+    shutil.copytree(kit / "core" / "coursechef", package, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
     shutil.copy2(kit / "core" / "study.py", tools / "study.py")
     locales = tools / "locales"   # the English reference travels with the tools (fallback)
     if locales.exists():
         shutil.rmtree(locales)
     shutil.copytree(kit / "core" / "locales", locales)
     atomic_write(tools / "KIT_VERSION", kit_version() + "\n")
-    return ["tools/study.py", "tools/studykit/", "tools/locales/", "tools/KIT_VERSION"]
+    return ["tools/study.py", "tools/coursechef/", "tools/locales/", "tools/KIT_VERSION"]
 
 
 def _requirements(cfg: dict) -> str:

@@ -14,10 +14,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from studykit import deps  # noqa: E402
+from coursechef import deps  # noqa: E402
 
 if __name__ == "__main__":
     deps.reexec_in_venv(str(Path(__file__).resolve()), sys.argv[1:])
-    from studykit import cli  # noqa: E402  (after the re-exec: cli needs PyYAML)
-    from studykit.io import run  # noqa: E402
+    from coursechef import cli  # noqa: E402  (after the re-exec: cli needs PyYAML)
+    from coursechef.io import run  # noqa: E402
     run(cli.main)

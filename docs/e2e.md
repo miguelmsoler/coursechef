@@ -10,7 +10,7 @@ pytest (always, free) covers the machinery; `evals/behavior` stays the cheap scr
   --max-budget-usd N`, prompt on **stdin** (UTF-8), resumed with `--resume <session_id>`, parsed by
   `harness.parse_stream`. The e2e driver reuses this (extract to a small shared module rather
   than duplicating).
-- The tools' clock is `STUDY_NOW` (`core/studykit/io.py`), inherited by subprocesses through the
+- The tools' clock is `STUDY_NOW` (`core/coursechef/io.py`), inherited by subprocesses through the
   env the driver passes. Days passing is pure env manipulation.
 - Everything observable is deterministic data: `progress/events.jsonl`, `progress/state.yaml`
   (closed schema, single writer), plan as contract (out-of-order steps refused), cards replayed

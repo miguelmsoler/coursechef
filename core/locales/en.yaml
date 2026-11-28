@@ -1,5 +1,5 @@
 # English reference catalog: the value every other catalog translates, and the fallback for a
-# missing key. Key set and placeholders: core/studykit/locale.py (KEYS); tests keep them equal.
+# missing key. Key set and placeholders: core/coursechef/locale.py (KEYS); tests keep them equal.
 # English has no `translations:` section: the kit's English labels are used as they are.
 language: en
 messages:

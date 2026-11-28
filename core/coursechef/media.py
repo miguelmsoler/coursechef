@@ -736,7 +736,7 @@ def open_pdf(file, page: int, folder: Path, viewer: list | None = None, labels: 
 # --------------------------------------------------------------------------- command line
 
 def default_folder() -> Path:
-    return Path(os.environ.get("STUDYKIT_TMP") or Path(tempfile.gettempdir()) / "studykit") / "media"
+    return Path(os.environ.get("COURSECHEF_TMP") or Path(tempfile.gettempdir()) / "coursechef") / "media"
 
 
 def main(argv: list[str] | None = None) -> int:

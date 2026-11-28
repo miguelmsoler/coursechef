@@ -70,7 +70,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S") + f"-{os.getpid()}"   # unique even for parallel runs
-    root = Path(tempfile.gettempdir()) / "studykit-e2e" / stamp
+    root = Path(tempfile.gettempdir()) / "coursechef-e2e" / stamp
     out = Path(args.out) if args.out else HERE / "results" / stamp
     if args.dry_run:            # a dry run leaves nothing behind: its expectations go to the temp folder
         out = root / "dry-run"

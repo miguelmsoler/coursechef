@@ -21,9 +21,9 @@ import driver  # noqa: E402
 import expectations  # noqa: E402
 import learner  # noqa: E402
 from harness import cli, events_mod, state_mod  # noqa: E402
-from studykit import cards as cards_mod  # noqa: E402
-from studykit import stats  # noqa: E402
-from studykit.config import Course  # noqa: E402
+from coursechef import cards as cards_mod  # noqa: E402
+from coursechef import stats  # noqa: E402
+from coursechef.config import Course  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location("e2e_run", KIT / "evals" / "e2e" / "run.py")
 e2e_run = importlib.util.module_from_spec(_spec)
@@ -334,7 +334,7 @@ class FakeTutor:
     def tool(self, course, *argv, data=None):
         args = [str(a) for a in argv]
         if data is not None:
-            f = Path(os.environ["STUDYKIT_TMP"]) / f"in-{len(self.calls)}.json"
+            f = Path(os.environ["COURSECHEF_TMP"]) / f"in-{len(self.calls)}.json"
             f.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
             args += ["--from", str(f)]
         code, out = driver._cli(args + ["--course", str(course.root)])
@@ -356,7 +356,7 @@ class FakeTutor:
         course = Course(cwd)
         self.course_root = course.root
         os.environ["STUDY_NOW"] = env_extra["STUDY_NOW"]
-        os.environ["STUDYKIT_TMP"] = str(scratch)
+        os.environ["COURSECHEF_TMP"] = str(scratch)
         self.calls = []
         reply = "Listo."
         state = state_mod.load(course)
