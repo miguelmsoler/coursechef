@@ -1,6 +1,6 @@
 ---
 name: {{skill_name}}
-description: 'Maintenance role for the study system of "{{title_yaml}}" (session named {{fix_session}}): processes the incidents reported by study sessions, changes the guide, skills, scripts, index structure or configuration with the learner approval, and keeps the maintenance history. Never a study session. Use only when the session is named {{fix_session}} or the user says things like {{triggers}}, in any language.'
+description: 'Maintenance role for the study system of "{{title_yaml}}" (session named {{fix_session}}): processes the incidents reported by study sessions, changes the guide, skills, scripts, index structure or configuration with the learner approval, and keeps the maintenance history; also updates the course after the kit is updated, changes the language the learner studies in and records where the kit moved. Never a study session. Use only when the session is named {{fix_session}} or the user says things like {{triggers}}, "update the course tools", "I want to study in English", "I moved the kit", in any language.'
 ---
 
 # {{skill_name}} — the maintenance session ({{fix_session}})
@@ -20,6 +20,35 @@ Talk to the user in **{{language}}**; apply "How to write to the learner" from `
    improvement, and update `{{others_file}}` (adopted / discarded with reason / pending /
    already had it).
 4. Read the "Changes" section at the end of `guide.md` to know what changed last.
+
+## What the learner asks for in words
+
+The learner does not run commands: they say what they want, and you run the kit's commands for
+them, explaining in plain words what you are about to do and asking before anything that
+downloads or installs. The kit's commands are `python -I "{{kit_root}}/core/study.py" ...`
+(needs the kit; if `doctor` says it is not there, see "The kit moved" first). If `python` does
+not run on this machine, use the interpreter `CLAUDE.md` names as the fallback.
+
+- **"Update the course", "update the tools", "the kit has a new version"**:
+  1. If the learner wants the newest kit and the kit folder is a git clone
+     (`git -C "{{kit_root}}" status` works), ask, then `git -C "{{kit_root}}" pull --ff-only`;
+     report the error in plain words if it fails. If it is not a clone (an unpacked download),
+     say in one line that a newer kit is a new download, and offer to fetch it if they give you
+     its address.
+  2. `python -I "{{kit_root}}/core/study.py" scaffold upgrade-tools --dest .` (refreshes
+     `tools/`), then `python -I "{{kit_root}}/core/study.py" scaffold render --dest .`
+     (re-renders `CLAUDE.md`, the skills and the maintenance prompt). Neither touches
+     `progress/`, `guide.md`, the index or the keys.
+  3. `{{tool}} check` and `{{tool}} doctor`; if `doctor` names missing packages, ask and run the
+     `setup` command it prints.
+  4. Tell the learner, in two lines, the old and new kit versions and that their record is
+     untouched. Skills change for the next conversation: if a study session is open, the update
+     waits until it closes (stage changes, below).
+- **"Refresh the skills", or the skills read outdated after a kit change**: only the `scaffold
+  render` command of the previous item, then `{{tool}} check`.
+- **"I want to study in X"**: the language change in "Learning language, labels and other
+  learner-facing strings" below.
+- **"I moved the kit", or `doctor` says the kit is not found**: "The kit moved" below.
 
 ## Processing an incident
 
@@ -86,11 +115,22 @@ trigger phrases). `course.yaml` keeps the method with English reference labels.
      new one, rewriting it is a separate method task that needs its own explicit approval. The
      language change itself is recorded by the command's note: do not add it to the guide's
      "Changes" section, and do not edit the log or the guide to "translate" them.
-- If `{{kit_root}}` does not exist on this machine (the kit moved; `{{tool}} doctor` says so),
-  ask the learner where the kit is now and record it:
-  `python -I "<the kit>/core/study.py" scaffold set-kit --dest . --kit "<the kit>"` (it updates
-  `kit_root` in `course.yaml` and re-renders these skills). Never re-implement the kit's
-  commands by hand.
+
+## The kit moved
+
+If the learner says they moved the kit, or `{{kit_root}}` does not exist on this machine
+(`{{tool}} doctor` says so):
+
+1. Ask where the kit is now, unless they said it; a folder holding `core/study.py` and
+   `adapters/` is the kit. If they do not know, look for it in the places they suggest.
+2. `python -I "<the kit>/core/study.py" scaffold set-kit --dest . --kit "<the kit>"` (it updates
+   `kit_root` in `course.yaml` and re-renders these skills), then `{{tool}} check`.
+3. The course generator, if it was installed as a plugin from the old place, stops loading
+   too. Offer to point it at the new place: `claude plugin marketplace remove coursechef`, then
+   `claude plugin marketplace add "<the kit>"` and `claude plugin install coursechef@coursechef`;
+   it takes effect in the next conversation.
+
+Never re-implement the kit's commands by hand.
 
 ## Rules that say "if X is not possible…"
 

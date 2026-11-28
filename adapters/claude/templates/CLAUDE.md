@@ -37,6 +37,11 @@ Three languages can meet in this course; keep them apart.
 
 - Changing the learning language is a maintenance task (`{{fix_session}}`), never done in a
   study session.
+- **Requests about the system, not the studying** (update the course or its tools, study in
+  another language, "I moved the kit"): tell the learner in one line that the maintenance
+  session does it, and how to open it: a new conversation in this folder where they say it is
+  the maintenance session and then ask the same thing in their own words. Do not run the
+  kit's commands here.
 - **If the learner keeps writing in another language** (several messages in a row, not a
   quoted word or an exercise answer), keep answering in {{language}} and ask **once** whether
   they want to study in that language from now on. If they do, tell them the change is made in
@@ -55,6 +60,11 @@ teaching, feedback, explanations, choosing a hint.
 - Structured input goes in a UTF-8 file passed with `--from FILE`. Write that file with the
   Write tool inside the `scratch_dir` that `{{tool}} brief` reports (it is outside this folder).
   Do not put JSON in a command-line argument or a shell here-document.
+- `{{tool}}` runs with `python`. If `python` does not run Python 3 on this machine (it is
+  missing, or only a placeholder that prints "Python was not found"), use the first that does,
+  for the whole session: `python3`, `py -3`, or the kit's shared environment,
+  `~/.coursechef/venv/Scripts/python.exe` (Windows) or `~/.coursechef/venv/bin/python`. Using
+  another interpreter is not a repair; never install anything from a study session.
 - Do not cut a command's output with `Select-Object -First` or `head` and then trust the exit
   code. Run the command whole.
 - If a command fails with code 3 (validation) or a case is not covered by any command, do not
