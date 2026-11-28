@@ -55,7 +55,7 @@ def test_creation_cap_takes_severe_first():
 
 
 def test_cli_flow_hides_answers_until_asked(run, clock):
-    cands = [{"prompt": f"∅ is a subset of ___ set (card {i})", "answer": f"every {i}",
+    cands = [{"prompt": f"\u2205 is a subset of ___ set (card {i})", "answer": f"every {i}",
               "origin": "unit 01 ex. 1", "tags": ["empty_set"]} for i in range(12)]
     _, out = run("cards", "add", data=cands)
     r = as_json(out)
@@ -119,8 +119,8 @@ def test_a_conditioned_hit_does_not_count_as_clean():
 
 def test_cli_conditioned_review_and_deferred_cards(course, run, clock):
     from studykit.locale import Messages
-    run("cards", "add", data=[{"prompt": "∅ ⊆ ___ set", "answer": "every", "origin": "u1"},
-                              {"prompt": "A ⊆ A holds for ___ set A", "answer": "Every", "origin": "u1"}])
+    run("cards", "add", data=[{"prompt": "\u2205 \u2286 ___ set", "answer": "every", "origin": "u1"},
+                              {"prompt": "A \u2286 A holds for ___ set A", "answer": "Every", "origin": "u1"}])
     clock("2026-03-03 09:00")
     due = as_json(run("cards", "due")[1])
     assert [c["card"] for c in due["today"]] == ["C001"] and due["deferred"] == ["C002"]
@@ -180,7 +180,7 @@ def test_one_way_give_away_puts_the_given_away_card_first_with_a_gap():
 
 
 def test_give_away_compares_whole_words_without_case_or_marks():
-    a_macron = "ā"
+    a_macron = "\u0101"
     hort = c("C001", "in the hort___ there are roses", "us")       # a gap inside a word: the word is "hortus"
     shows = c("C002", "Hortus magnus est ___", "ibi")
     assert cards_mod.answer_words(hort) == ["hortus"] and cards_mod.gives_away(shows, hort)
