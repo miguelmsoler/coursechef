@@ -134,6 +134,11 @@ messages:
   audio.button.loop: "Repetir o trecho"
   pdf.page_title: "{file}: páginas {first}-{last}"
   pdf.page: "Página {page}"
+  audio.item: "Item {n} de {total}"
+  audio.list_end: "Fim da lista."
+  audio.error: "Não foi possível tocar este item: o arquivo não existe ou o formato não é compatível."
+  audio.button.previous: "Anterior"
+  audio.button.next: "Próximo"
 labels:
   terms:
     unit:

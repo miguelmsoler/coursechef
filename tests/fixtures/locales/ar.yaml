@@ -128,6 +128,11 @@ messages:
   audio.button.loop: "تكرار المقطع"
   pdf.page_title: "{file}: الصفحات {first}-{last}"
   pdf.page: "الصفحة {page}"
+  audio.item: "العنصر {n} من {total}"
+  audio.list_end: "نهاية القائمة."
+  audio.error: "تعذر تشغيل هذا العنصر: الملف غير موجود أو صيغته غير مدعومة."
+  audio.button.previous: "السابق"
+  audio.button.next: "التالي"
 labels:
   terms:
     unit: {singular: "الوحدة", plural: "الوحدات"}

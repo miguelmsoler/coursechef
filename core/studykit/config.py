@@ -95,6 +95,9 @@ DEFAULTS = {
         "session_name": None,
     },
     "triggers": {},
+    # media.pdf_viewer: an argument list with {file} and {page} for a PDF viewer the learner
+    # prefers (null: the browser); `media pdf` uses it.
+    "media": {"pdf_viewer": None},
 }
 
 
@@ -194,6 +197,10 @@ def validate_config(cfg: dict) -> list[str]:
     tags = method.get("error_tags")
     if not isinstance(tags, list) or not all(isinstance(t, str) for t in tags):
         errors.append("method.error_tags must be a list of strings")
+    viewer = (cfg.get("media") or {}).get("pdf_viewer") if isinstance(cfg.get("media"), dict) else "bad"
+    if viewer is not None and not (isinstance(viewer, list) and viewer and all(isinstance(x, str) for x in viewer)):
+        errors.append("media.pdf_viewer must be null or a list of arguments with {file} and {page}, "
+                      "e.g. [\"viewer\", \"-page\", \"{page}\", \"{file}\"]")
     if not isinstance(cfg.get("modules"), list):
         errors.append("modules must be a list")
     return errors

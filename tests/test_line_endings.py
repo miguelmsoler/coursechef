@@ -2,7 +2,7 @@
 (A CRLF written on Windows shows up as a whole-file diff on the next machine and breaks
 line-based readers; the kit writes through io.atomic_write, which must never translate.)"""
 from conftest import item
-from studykit import audio, pdf
+from studykit import media
 
 TEXT = {".md", ".yaml", ".yml", ".json", ".jsonl", ".txt", ".py", ".html"}
 
@@ -23,8 +23,11 @@ def test_a_generated_and_used_course_has_no_crlf(course, run, clock):
     assert crlf_files(course.root) == []
 
 
-def test_media_pages_are_written_with_lf(tmp_path, monkeypatch):
-    monkeypatch.setattr(audio.webbrowser, "open", lambda url: True)
-    audio.open_page(audio.player_page(tmp_path / "a.mp3", 0, 3), tmp_path)
-    (tmp_path / "pages.html").write_bytes(pdf.pages_page("b.pdf", [tmp_path / "p1.jpg"], 1).encode("utf-8"))
+def test_media_pages_and_status_are_written_with_lf(tmp_path):
+    track = tmp_path / "a.mp3"
+    track.write_bytes(b"ID3")
+    media.play([str(track)], tmp_path, use_server=False, opener=lambda url: True)
+    media._write_json(tmp_path / media.STATUS_FILE, {"events": [{"type": "playing"}]})
+    (tmp_path / "pdf.html").write_text(media.pdf_page_html("b.pdf", tmp_path / "p1.png", 1), encoding="utf-8",
+                                       newline="\n")
     assert crlf_files(tmp_path) == []

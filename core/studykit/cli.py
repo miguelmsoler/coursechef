@@ -596,9 +596,6 @@ def cmd_pdf(a, course):
         target = Path(a.out) if a.out else tmp_dir(None, "pages", Path(a.file).stem[:40])
         for path in pdf.render_pages(a.file, a.first, a.last, target, dpi=a.dpi):
             print(path)
-    elif a.action == "show":
-        target, m = _media_context(a)
-        out(pdf.open_pages(a.file, a.first, a.last, tmp_dir(target, "pages", Path(a.file).stem[:40]), m), True)
     elif a.action == "text":
         pages = pdf.extract_text(a.file, a.first, a.last)
         text = "".join(f"\n===== PDF page {n} (text layer: locate only, verify quotes on the image) =====\n{t}\n"
@@ -621,6 +618,42 @@ def cmd_subs(a, course):
         print(text)
 
 
+def _media_folder(target) -> Path:
+    """The scratch folder of the course's media pages and status (outside the course folder)."""
+    return tmp_dir(target, "media")
+
+
+def _media_labels(m: Messages) -> dict:
+    """The player's strings in the learner's language, as templates (the page fills them)."""
+    from . import media
+    return {key: m.msg(key) for key in media.DEFAULT_LABELS}
+
+
+def cmd_media(a, course):
+    from . import media
+    target, m = _media_context(a)
+    folder = _media_folder(target)
+    try:
+        if a.action == "play":
+            items = media.load_list(a.list) if a.list else [{"file": f} for f in a.files]
+            if len(items) == 1 and (a.start or a.end):
+                items[0].update(start=a.start, end=a.end)
+            elif a.start or a.end:
+                raise media.MediaError("--start and --end go with one file; give a list's segments in --list")
+            result = media.play(items, folder, a.mode, a.bare, a.loop, a.speed, _media_labels(m), m.language,
+                                a.wait, use_server=not a.no_server)
+        elif a.action == "pdf":
+            viewer = (target.config.get("media") or {}).get("pdf_viewer") if target is not None else None
+            result = media.open_pdf(a.file, a.page, folder, viewer, _media_labels(m), m.language)
+        elif a.action == "page-image":
+            result = media.page_image(a.file, a.page, a.out or folder / f"page-{a.page}.png", a.dpi)
+        else:
+            result = media.status(folder)
+    except media.MediaError as e:
+        raise StudyError(str(e), e.code) from e
+    out(result, True)
+
+
 def _media_context(a):
     """The course (if any) and its learner-facing strings; English outside a course."""
     try:
@@ -634,11 +667,18 @@ def cmd_audio(a, course):
     from . import audio
     script = str(Path(__file__).resolve().parents[1] / "study.py")
     target, m = _media_context(a)
-    if a.window:
-        result = audio.play_in_window(script, a.file, a.start, a.end, a.speed, loop=a.loop,
-                                      course=str(target.root) if target is not None else None,
-                                      folder=tmp_dir(target, "player"), m=m, prefer=a.prefer)
-        print(f"played with: {result['backend']}" + (f" ({result['page']})" if result.get("page") else ""))
+    if a.window and a.prefer == "browser":   # the browser player: media.py
+        from . import media
+        try:
+            result = media.play([{"file": a.file, "start": a.start, "end": a.end}], _media_folder(target),
+                                loop=a.loop, speed=a.speed, labels=_media_labels(m), language=m.language)
+        except media.MediaError as e:
+            raise StudyError(str(e), e.code) from e
+        out(result, True)
+    elif a.window:
+        backend = audio.play_in_console_window(script, a.file, a.start, a.end, a.speed, loop=a.loop,
+                                               course=str(target.root) if target is not None else None)
+        print(f"played with: {backend}")
     else:
         backend = audio.play(a.file, a.start, a.end, a.speed, interactive=not a.no_controls, loop=a.loop, m=m)
         print(f"played with: {backend}")
@@ -851,10 +891,6 @@ def build_parser() -> argparse.ArgumentParser:
     x.add_argument("last", type=int)
     x.add_argument("--out")
     x.add_argument("--dpi", type=int, default=120)
-    x = add("show", "show pages to the learner in the browser (rendered images; else the PDF at that page)", g)
-    x.add_argument("file")
-    x.add_argument("first", type=int)
-    x.add_argument("last", type=int)
     x = add("text", "text layer of a page range, for locating only", g)
     x.add_argument("file")
     x.add_argument("first", type=int)
@@ -875,11 +911,33 @@ def build_parser() -> argparse.ArgumentParser:
     x.add_argument("--speed", type=float, default=1.0)
     x.add_argument("--loop", action="store_true", help="start again at the end of the segment")
     x.add_argument("--window", action="store_true",
-                   help="open the player apart from the session: a local page in the browser (segment, visible "
-                        "controls), else a console window, else the system player")
+                   help="open the player apart from the session: the browser player (`media play`)")
     x.add_argument("--prefer", choices=["browser", "console"], default="browser",
-                   help="with --window: the console player first (it needs the audio extra)")
+                   help="with --window: the console player in its own window instead (Windows, extra audio)")
     x.add_argument("--no-controls", action="store_true", help="play to the end without reading the keyboard")
+
+    g = group("media", "audio in the browser (segments, numbered lists, confirmation), PDF pages, page images")
+    x = add("play", "play audio in the browser and report whether it started", g)
+    x.add_argument("files", nargs="*")
+    x.add_argument("--list", help="a playlist: JSON [{file, start, end, label}] or one file per line")
+    x.add_argument("--start", help="seconds or m:ss (one file only)")
+    x.add_argument("--end", help="seconds or m:ss; omit it to play to the end of the track")
+    x.add_argument("--mode", choices=["practice", "listen"], default="practice",
+                   help="practice: each item stops at its end; listen: straight through at normal speed")
+    x.add_argument("--bare", action="store_true", help="only the player and item numbers: no names or titles")
+    x.add_argument("--loop", action="store_true")
+    x.add_argument("--speed", type=float, default=1.0)
+    x.add_argument("--wait", type=float, default=8.0, help="seconds to wait for the browser's confirmation")
+    x.add_argument("--no-server", action="store_true", help="a local page only; its start cannot be confirmed")
+    x = add("pdf", "show a PDF page: the course's viewer (media.pdf_viewer), else the browser, else an image", g)
+    x.add_argument("file")
+    x.add_argument("--page", type=int, required=True)
+    x = add("page-image", "render one PDF page to a PNG, to read it as an image (extra pdf)", g)
+    x.add_argument("file")
+    x.add_argument("--page", type=int, required=True)
+    x.add_argument("--out", help="the PNG to write (default: the scratch folder)")
+    x.add_argument("--dpi", type=int, default=150)
+    add("status", "whether the learner's browser loaded and started the last `media play`", g)
 
     g = group("scaffold", "generate a course (run from the kit, not from a course)")
     x = add("draft-config", "a complete course.yaml from core and module defaults", g)

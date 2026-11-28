@@ -1,47 +1,30 @@
-"""Audio player for any course with recordings: a segment with start and end, visible controls.
+"""The console audio player: a fallback for the browser player of `media.py`.
 
-Requirements learned from real sessions (an external player closed or stopped silently, the
-system player had controls but no segment): play exactly a SEGMENT, with VISIBLE pause and
-rewind controls, and never stop or close without saying so.
-
-Backends, in order:
-1. **A local page in the browser** (default for `--window`): `player_page()` writes a small HTML
-   file with an `<audio controls>` element and a few lines of inline JavaScript (no external
-   script, no server): it starts at `start`, stops at `end` and says so, and has buttons for
-   pause/play, replay the segment, back and forward 5 s, slower, faster and loop. Opened with the
-   standard library's `webbrowser`, like PDF pages. Browsers may refuse to start sound by
-   themselves: the page then shows, prominently, that the learner must press play.
-2. **The console player** (`miniaudio`, extra `audio`): the same controls from the keyboard, in
-   the terminal or in a console window of its own. Decodes in memory (paths with accents work).
-3. **The operating system's player**: the whole file, no segment; the session says where to stop.
-
-Slower playback in the console player lowers the pitch; the browser keeps it.
-The page generator and the console player's state machine are plain Python, tested without a
-device; the rest is in docs/manual-tests.md.
+`study.py audio play FILE --start S --end E --window` opens the browser player (media.py: the
+browser's own controls, a segment, playlists, a confirmation that it started). Without
+`--window`, or with `--window --prefer console`, this module plays in the terminal with the
+`miniaudio` package (extra `audio`): Enter pause, r replay, b and n back and forward 5 s,
+l loop, s and f slower and faster (the pitch drops with the speed), q quit. Files are decoded in
+memory (paths with accents work). Without miniaudio the file goes to the operating system's
+player, without segments. It never stops silently: the status line says when the segment ended.
+The state machine is plain Python and tested without a device; docs/media.md lists the rest.
 """
 from __future__ import annotations
 
-import html
 import importlib.util
-import json
 import os
 import subprocess
 import sys
 import threading
-import webbrowser
 from pathlib import Path
 
-from .io import StudyError, atomic_write
+from .io import StudyError
 
 RATE = 22050
 SPEEDS = [0.6, 0.7, 0.8, 0.9, 1.0, 1.15, 1.3]
 STEP_S = 5
 KEYS = {"": "pause", "r": "replay", "b": "back", "n": "forward", "l": "loop", "s": "slower", "f": "faster",
         "q": "quit"}
-# The buttons of the browser page: (message key of the label, the page's action name)
-PAGE_BUTTONS = [("audio.button.play_pause", "toggle"), ("audio.button.replay", "replay"),
-                ("audio.button.back", "back"), ("audio.button.forward", "forward"),
-                ("audio.button.slower", "slower"), ("audio.button.faster", "faster")]
 
 
 def segment_bounds(total_frames: int, rate: int, start: float | None, end: float | None) -> tuple[int, int]:
@@ -74,108 +57,7 @@ def _messages(m):
     return Messages()
 
 
-# --------------------------------------------------------------------------- 1. the browser page
-
-PAGE_SCRIPT = """
-const a = document.getElementById("player");
-const S = %(start)s, E = %(end)s, SPEEDS = %(speeds)s;
-const hint = document.getElementById("hint"), status = document.getElementById("status");
-const loop = document.getElementById("loop");
-let ended = false;
-function show(text) { status.textContent = text; }
-function speedLine() { show(%(speed_label)s.replace("{speed}", a.playbackRate)); }
-function seek(t) { a.currentTime = Math.max(S, E === null ? t : Math.min(E, t)); ended = false; }
-function start() { a.play().then(() => { hint.hidden = true; speedLine(); }).catch(() => { hint.hidden = false; }); }
-a.addEventListener("loadedmetadata", () => { a.playbackRate = %(rate)s; seek(S); start(); });
-a.addEventListener("play", () => { hint.hidden = true; if (ended) { seek(S); } speedLine(); });
-a.addEventListener("timeupdate", () => {
-  if (E !== null && a.currentTime >= E) {
-    if (loop.checked) { a.currentTime = S; return; }
-    if (!ended) { a.pause(); ended = true; show(%(end_label)s); }
-  }
-});
-a.addEventListener("ended", () => { if (loop.checked) { seek(S); a.play(); } else { ended = true; show(%(end_label)s); } });
-const actions = {
-  toggle: () => a.paused ? start() : a.pause(),
-  replay: () => { seek(S); start(); },
-  back: () => seek(a.currentTime - %(step)s),
-  forward: () => seek(a.currentTime + %(step)s),
-  slower: () => { const i = SPEEDS.indexOf(a.playbackRate); a.playbackRate = SPEEDS[Math.max(0, (i < 0 ? 4 : i) - 1)]; speedLine(); },
-  faster: () => { const i = SPEEDS.indexOf(a.playbackRate); a.playbackRate = SPEEDS[Math.min(SPEEDS.length - 1, (i < 0 ? 4 : i) + 1)]; speedLine(); },
-};
-document.querySelectorAll("button[data-action]").forEach(b => b.addEventListener("click", () => actions[b.dataset.action]()));
-"""
-
-
-def _fmt(seconds: float | None) -> str:
-    return "" if seconds is None else f"{seconds:g}"
-
-
-def player_page(path: str | Path, start: float | None = None, end: float | None = None, speed: float = 1.0,
-                loop: bool = False, m=None) -> str:
-    """The HTML of the browser player for one file and segment. Every value that comes from a
-    path or the catalog is escaped: HTML text and attributes with `html.escape`, the audio's
-    address as a `file:` URI (spaces, accents and quotes percent-encoded), values in the
-    script as JSON."""
-    m = _messages(m)
-    begin, finish = check_segment(start, end)
-    path = Path(path).resolve()
-    uri = path.as_uri()
-    speed = nearest_speed(speed)
-    script = PAGE_SCRIPT % {
-        "start": json.dumps(begin), "end": json.dumps(finish), "speeds": json.dumps(SPEEDS),
-        "rate": json.dumps(speed), "step": STEP_S,
-        "speed_label": json.dumps(m.msg("audio.status", speed="{speed}")),
-        "end_label": json.dumps(m.msg("audio.segment_end")),
-    }
-    script = script.replace("</", "<\\/")   # nothing in the script can close the script element
-    title = html.escape(m.msg("audio.page_title", file=path.name))
-    segment = html.escape(m.msg("audio.segment", start=_fmt(begin), end=_fmt(finish) or "-"))
-    buttons = "\n".join(f'    <button type="button" data-action="{action}">{html.escape(m.msg(key))}</button>'
-                        for key, action in PAGE_BUTTONS)
-    return f"""<!doctype html>
-<html lang="{html.escape(str(getattr(m, 'language', 'en')))}">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{title}</title>
-<style>
-  body {{ font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 40rem; padding: 0 1rem;
-         background: #fff; color: #111; }}
-  audio {{ width: 100%; }}
-  button {{ font-size: 1rem; padding: .5rem .8rem; margin: .2rem; }}
-  #hint {{ font-size: 1.3rem; font-weight: bold; background: #ffe9a8; padding: .8rem; border-radius: .4rem; }}
-  #status {{ margin-top: .8rem; font-weight: bold; }}
-  @media (prefers-color-scheme: dark) {{ body {{ background: #111; color: #eee; }}
-    #hint {{ background: #5a4a10; }} }}
-</style>
-</head>
-<body>
-  <h1>{title}</h1>
-  <p>{segment}</p>
-  <p id="hint" hidden>{html.escape(m.msg("audio.press_play"))}</p>
-  <audio id="player" controls preload="auto" src="{html.escape(uri, quote=True)}"></audio>
-  <div>
-{buttons}
-    <label><input type="checkbox" id="loop"{" checked" if loop else ""}> {html.escape(m.msg("audio.button.loop"))}</label>
-  </div>
-  <p id="status" role="status"></p>
-<script>{script}</script>
-</body>
-</html>
-"""
-
-
-def open_page(html_text: str, folder: Path, name: str = "player.html") -> Path:
-    """Write the page into `folder` (a scratch folder, never the course) and open it."""
-    target = Path(folder) / name
-    atomic_write(target, html_text)
-    if not webbrowser.open(target.resolve().as_uri()):
-        raise StudyError("no web browser could be opened", 3)
-    return target
-
-
-# --------------------------------------------------------------------------- 2. the console player
+# --------------------------------------------------------------------------- the console player
 
 class PlayerState:
     """Position, speed, pause and loop of one segment, with no device: what every control does."""
@@ -311,7 +193,7 @@ class Player:
                 self.device.close()
 
 
-# --------------------------------------------------------------------------- 3. the system player
+# --------------------------------------------------------------------------- the system player
 
 def open_with_os(path: Path) -> str:
     """Last resort: the operating system's default player (no segment control)."""
@@ -354,24 +236,16 @@ def console_command(script: str, path: str | Path, start: float | None, end: flo
     return args
 
 
-def play_in_window(script: str, path: str | Path, start: float | None, end: float | None, speed: float,
-                   loop: bool = False, course: str | None = None, folder: Path | None = None, m=None,
-                   prefer: str = "browser") -> dict:
-    """Open the player apart from the chat session, so the learner controls it while the session
-    stays free: the browser page, else the console player in its own window (Windows), else the
-    system player. Returns {backend, page?}."""
+def play_in_console_window(script: str, path: str | Path, start: float | None, end: float | None, speed: float,
+                           loop: bool = False, course: str | None = None) -> str:
+    """The console player in a console window of its own (Windows), so the chat session stays free;
+    elsewhere the operating system's player. Returns the backend."""
     path = Path(path)
     if not path.exists():
         raise StudyError(f"{path} does not exist", 2)
     check_segment(start, end)
-    if prefer == "browser":
-        try:
-            page = open_page(player_page(path, start, end, speed, loop, m), folder or Path.cwd())
-            return {"backend": "browser", "page": str(page)}
-        except StudyError:
-            pass
     if miniaudio_available() and os.name == "nt":
         subprocess.Popen(console_command(script, path, start, end, speed, loop, course),
                          creationflags=subprocess.CREATE_NEW_CONSOLE)  # type: ignore[attr-defined]
-        return {"backend": "miniaudio-window"}
-    return {"backend": open_with_os(path)}
+        return "miniaudio-window"
+    return open_with_os(path)

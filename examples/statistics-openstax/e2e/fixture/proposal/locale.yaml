@@ -134,6 +134,11 @@ messages:
   audio.button.loop: "Repetir el tramo"
   pdf.page_title: "{file}: páginas {first}-{last}"
   pdf.page: "Página {page}"
+  audio.item: "Ítem {n} de {total}"
+  audio.list_end: "Fin de la lista."
+  audio.error: "No se pudo reproducir este ítem: falta el archivo o su formato no es compatible."
+  audio.button.previous: "Anterior"
+  audio.button.next: "Siguiente"
 labels:
   terms:
     unit:

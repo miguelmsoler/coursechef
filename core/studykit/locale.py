@@ -150,6 +150,11 @@ KEYS: dict[str, tuple[str, ...]] = {
     "audio.button.loop": (),
     "pdf.page_title": ("file", "first", "last"),
     "pdf.page": ("page",),
+    "audio.item": ("n", "total"),
+    "audio.list_end": (),
+    "audio.error": (),
+    "audio.button.previous": (),
+    "audio.button.next": (),
 }
 
 GLOSSARY_KEYS = ["card", "review", "criterion", "error_tag", "special_lesson", "session_plan", "step",

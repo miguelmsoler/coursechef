@@ -129,6 +129,11 @@ messages:
   audio.button.loop: "Repeat the segment"
   pdf.page_title: "{file}: pages {first}-{last}"
   pdf.page: "Page {page}"
+  audio.item: "Item {n} of {total}"
+  audio.list_end: "End of the list."
+  audio.error: "This item could not be played: the file is missing or its format is not supported."
+  audio.button.previous: "Previous"
+  audio.button.next: "Next"
 glossary:
   card: {term: "card", gloss: "a sentence or problem with a gap, made from one of your errors, reviewed at growing intervals"}
   review: {term: "review", gloss: "answering the cards that are due today, from memory"}

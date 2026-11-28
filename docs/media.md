@@ -1,49 +1,99 @@
-# Manual tests: browsers, sound devices and PDF pages
+# Media: audio in the browser, PDF pages, page images
 
-The deterministic parts of the media tools are covered by `python -m pytest`: the HTML of the
-audio page (segment bounds, escaping of paths with spaces, accents and quotes, every control
-present, nothing external), the console player's state machine, the PDF pages page and the
-fallbacks. What needs a real browser, sound card or operating system is checked by hand, on
-Windows, macOS and Linux, before a release that touches `core/studykit/audio.py` or
-`core/studykit/pdf.py`.
+Every course plays audio and shows PDF pages the same way, with nothing to install: Python
+writes a page, the browser plays it with its own controls, JavaScript drives it. The code is one
+self-contained file, `core/studykit/media.py` (standard library only; `pypdfium2` optional for
+page images), which a course can also copy and run alone (`python media.py ...`).
 
-Prepare once: `python core/study.py setup --extras pdf,audio`, an MP3 of at least 60 seconds
-saved under a folder **and** a file name with spaces and accented letters, and a scanned PDF of
-a few hundred pages. Run each line from the kit folder (inside a course, `python tools/study.py`)
-in each browser you support (Chrome or Edge, Firefox, Safari on macOS) as the system's default
-browser; write down the system, the browser, their versions and the result.
+## Commands
 
-## Audio in the browser (`audio play ... --window`)
+| Command | What it does |
+| --- | --- |
+| `study.py media play FILE --start 1:32 --end 95` | one file or a segment of it; `--end` omitted: to the end of the track |
+| `study.py media play A.mp3 B.mp3 C.mp3` | a numbered list (a dictation of N sentences, each its own file) |
+| `study.py media play --list LIST.json` | a list with segments and labels: `[{file, start, end, label}]`, or one file per line |
+| `--mode practice` (default) / `--mode listen` | practice: each item stops at its end and says so, speed and loop available; listen: straight through at normal speed, the next item starts by itself, nothing altered |
+| `--bare` | only the player and the item numbers: no file names or titles (nothing on the page gives a dictation away) |
+| `study.py media status` | whether the learner's browser loaded the page and started the sound |
+| `study.py media pdf FILE --page N` | the course's PDF viewer (`media.pdf_viewer` in `course.yaml`), else the browser at that page, else the page as an image |
+| `study.py media page-image FILE --page N --out PAGE.png` | one page as a PNG, to read it as an image (extra `pdf`) |
+| `study.py audio play FILE --start S --end E --window` | the same browser player for one segment |
+
+Times are seconds (`92.5`) or minutes and seconds (`1:32`, `1:02:03`). Formats: whatever the
+browser plays (mp3, wav, ogg/opus, m4a, flac).
+
+## The player page
+
+- The browser's own `<audio controls>`, plus buttons: pause/play, back 5 s, forward 5 s, replay
+  the item, previous/next (lists), slower/faster and a loop box (practice mode).
+- It never stops silently: the end of an item, the end of the list and a file that cannot be
+  played are written on the page.
+- When the browser refuses to start sound by itself, the page says, large and highlighted, to
+  press play.
+- Every string comes from the course's `locale.yaml` (keys `audio.*`, `pdf.*`); alone,
+  `media.py` speaks English.
+- Nothing external: no scripts or styles from the internet. Names and labels are escaped (spaces,
+  accents, quotes, any character a file name may hold).
+
+## Confirmation: the local server
+
+`media play` serves the page and the files from a small web server on `127.0.0.1` (a random
+port, a random token in every address, only the listed files). The page reports `page_loaded`,
+`playing`, `paused`, `item_end`, `ended` and `error`; the server writes them to
+`media-status.json` in the course's scratch folder (outside the course). `media play` waits a
+few seconds and answers with `state`:
+
+| `state` | Meaning | What to tell the learner |
+| --- | --- | --- |
+| `playing` | the browser is playing it | nothing |
+| `waiting_for_play` | the page is open, the browser did not start the sound | press play on the page |
+| `error` | the browser could not play a file | the file is missing or its format is not supported |
+| `not_confirmed` | no sign from the browser yet | ask whether a page opened; `media status` checks again |
+
+A page that is already open reloads itself in the same tab for the next `media play`. The server
+stops by itself 15 minutes after the page was closed. It answers only on this computer. If it
+cannot start, the page is written as a local file instead (`player.html`, the same file each
+time) and the answer says its start could not be confirmed. The server is the base for
+recording later (the browser would send the audio to it); it does not record.
+
+## PDF pages
+
+1. A viewer named in `course.yaml` (`media: {pdf_viewer: [program, args...]}`, with `{file}` and
+   `{page}` in the arguments; a viewer that can reuse its window takes that flag there).
+2. Otherwise the browser, at the page: `file:///.../book.pdf#page=N`.
+3. If no browser opens: the page rendered to a PNG inside a local page (`pdf-page.html`, the same
+   file each time).
+
+## Manual tests
+
+The page HTML, playlists, escaping, the server's addresses and byte ranges, the events and the
+viewer selection are covered by `python -m pytest` (`tests/test_media.py`). What needs a real
+browser, sound card or system is checked by hand on **Windows, macOS and Linux**, in **Chrome
+or Edge, Firefox and Safari** (macOS), each as the default browser, before a release that touches
+`media.py` or `audio.py`. Prepare an MP3 of at least 60 seconds and five short WAV or MP3 files,
+in a folder **and** with file names that have spaces, accented letters and a character such as
+O with a stroke; a scanned PDF of a few hundred pages. Write down system, browser, versions and
+the result of each row.
 
 | # | Check | Command or action | Expected |
 | --- | --- | --- | --- |
-| 1 | Segment | `python core/study.py audio play "<file>" --start 10 --end 20 --window` | a page opens in the browser; it plays from 10 s and stops at 20 s by itself, and says the segment ended |
-| 2 | Autoplay refused | the same, in a browser that blocks sound until a click (Safari, or Chrome on a first visit) | the page shows, large and highlighted, that play must be pressed; pressing it plays from 10 s |
-| 3 | Visible controls | use each button: pause/play, replay the segment, back 5 s, forward 5 s, slower, faster | each one works; back and forward never leave the segment; the speed line changes and the pitch stays natural |
-| 4 | Loop | tick "Repeat the segment" | at 20 s it starts again at 10 s, without a gap of silence longer than a moment |
-| 5 | Nothing stops silently | let the segment end without loop; then press the browser's own play | the end is announced on the page; play starts again from 10 s, not from 20 s |
-| 6 | Accents, spaces, quotes | a file whose name has spaces, accents, an apostrophe and `&` | the page opens and plays; its title shows the name exactly |
-| 7 | Whole file | `python core/study.py audio play "<file>" --window` (no start or end) | plays from the start to the end of the file |
-| 8 | Several pages | run row 1 twice with different segments | the second run replaces the page (one `player.html` in the scratch folder); no stale segment plays |
-| 8b | Linux: snap browsers | on Ubuntu with Firefox or Chromium installed as a snap, run row 1 | the page opens and plays. If the browser says the file was not found (a snap browser cannot read the system temp folder or hidden folders in your home), the tools gave no error: note it, then set `STUDYKIT_TMP` to a normal, non-hidden folder in your home (for example `~/studykit-tmp`) and run row 1 again |
-| 8c | macOS: Safari | with Safari as the default browser, run row 1 with the audio in your Documents or Downloads folder | the page in the temp folder loads and plays the audio from the other folder; if Safari refuses the local file, note its message |
-| 9 | No browser | on a system without a default browser (or with it disabled) | Windows: the console player opens in a window of its own with the segment; elsewhere: the system player opens the file and the command says `os-default` |
+| 1 | Segment | `media play "<file>" --start 10 --end 20` | a page opens; it plays from 10 s and stops at 20 s by itself, saying the segment ended; the command answers `playing` |
+| 2 | Resume to the end | `media play "<file>" --start 1:32` | plays from 1:32 to the end of the track, then says it ended |
+| 3 | Autoplay refused | the same in a browser that blocks sound until a click (Safari; Chrome on a first visit) | the page asks, large and highlighted, to press play; the command answers `waiting_for_play`; after pressing play, `media status` says `playing` |
+| 4 | Controls | each button: pause/play, back 5 s, forward 5 s, replay, slower, faster, loop | each works; back and forward never leave the segment; speed changes without changing the pitch |
+| 5 | Never silent | let a segment end; then press the browser's own play | the end is announced on the page; play starts again from the segment's start |
+| 6 | Numbered list | `media play 1.mp3 2.mp3 3.mp3 4.mp3 5.mp3` | "Item 1 of 5"; each item stops at its end; next/previous move between items; after the last, "End of the list" |
+| 7 | Listen through | the same with `--mode listen` | the items play one after another at normal speed, with no stop between them |
+| 8 | Bare | `media play ... --bare` | no file names or titles anywhere on the page or in its tab title |
+| 9 | Same tab | with the page open, run row 1 again with another segment | the open page reloads with the new segment; no new tab; the command says `reused_tab: true` |
+| 10 | Odd names | a file whose name has spaces, accents, a slashed O, an apostrophe and `&` | plays; the title shows the name exactly |
+| 11 | Missing or unplayable file | a `.txt` renamed to `.mp3` | the page says the item could not be played; the command answers `error` |
+| 12 | Server closes | close the tab, wait 16 minutes, run `media status` | `server: false`; the next `media play` starts a new server |
+| 13 | No server | `media play "<file>" --no-server` | the page opens as a local file and plays; the answer says `not_confirmed` |
+| 14 | Linux: snap browsers | Ubuntu with Firefox or Chromium as a snap, rows 1 and 13 | row 1 works (it uses the local server); if row 13 shows "file not found", set `STUDYKIT_TMP` to a normal, non-hidden folder in your home and try again |
+| 15 | PDF in the browser | `media pdf "<pdf>" --page 150` | the PDF opens in the browser at page 150 |
+| 16 | PDF viewer | in `course.yaml`, `media: {pdf_viewer: ["<viewer>", "<its page flag>", "{page}", "{file}"]}`; run row 15 | the viewer opens at page 150; with its reuse flag, a second call reuses its window |
+| 17 | Page image | `media page-image "<pdf>" --page 150 --out p.png` | a PNG of that page; without pypdfium2, a clear error naming it |
+| 18 | Console fallback | `audio play "<file>" --start 5 --end 15` (extra `audio`) | plays 10 s in the terminal; Enter, r, b, n, l, s, f, q work; it says when the segment ended |
 
-## Audio in the console (`audio play` without `--window`)
-
-| # | Check | Command | Expected |
-| --- | --- | --- | --- |
-| 10 | Segment and keys | `python core/study.py audio play "<file>" --start 5 --end 15` | plays exactly 10 s; Enter pauses, `r` replays, `b`/`n` move 5 s, `l` loops, `s`/`f` change speed (lower pitch is expected), `q` quits; the status line says when the segment ended |
-| 11 | Console window | `python core/study.py audio play "<file>" --start 5 --end 15 --window --prefer console` (Windows) | a console window of its own opens with the same controls |
-| 12 | No output device | disable every output device, run row 10 | a clear error ("no audio output device could be opened ..."), exit code 3, no traceback |
-| 13 | Without the audio extra | in a Python without miniaudio, run row 10 | the system player opens the file and the command says `os-default` |
-
-## PDF pages in the browser (`pdf show`)
-
-| # | Check | Command | Expected |
-| --- | --- | --- | --- |
-| 14 | Pages as images | `python core/study.py pdf show "<scanned pdf>" 150 151` | a page with the two rendered pages, each labelled with its PDF page number, opens in the browser within a few seconds |
-| 15 | Accents and spaces | the same with a PDF whose name has spaces and accents | the page opens; its title shows the name exactly |
-| 16 | Without the pdf extra | in a Python without pypdfium2, run row 14 | the browser opens the PDF itself at page 150 (`#page=150`) |
-
-Report a failure as an issue with the system, the browser, the row, the command and its output.
+Report a failure with the system, the browser, the row, the command and its output.

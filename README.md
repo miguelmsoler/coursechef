@@ -74,9 +74,9 @@ installed. Why, in detail: [`docs/design.md`](docs/design.md) and
 | `video` module | — | — | the system's video player |
 | Developing the kit | `dev` | pytest | none |
 
-No Node, no browser plugins, no MCP servers. Audio segments and PDF pages are shown to the
-learner as local pages in the web browser (`study.py audio play FILE --start S --end E --window`,
-`study.py pdf show FILE FIRST LAST`): visible controls, no media player to install.
+No Node, no browser plugins, no MCP servers, no media player to install: audio plays in the web
+browser with its own controls (segments, numbered lists, a confirmation that it started) and
+PDF pages open there too (`study.py media play|pdf`, [`docs/media.md`](docs/media.md)).
 
 ## Getting started
 
@@ -255,7 +255,7 @@ examples/mini-course/ tiny generic example; also the test and eval fixture
 tests/                deterministic tests (pytest)
 evals/                behavioural evals: scripted sessions (behavior/) and plugin evals (plugin/)
 docs/                 design.md, principles.md, multilingual.md, evals.md, pending-decisions.md,
-                      manual-tests.md
+                      media.md
 ```
 
 ## Tests and evals

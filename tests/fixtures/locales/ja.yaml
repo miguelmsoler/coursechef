@@ -128,6 +128,11 @@ messages:
   audio.button.loop: "区間を繰り返す"
   pdf.page_title: "{file}：{first}-{last}ページ"
   pdf.page: "{page}ページ"
+  audio.item: "{total}件中{n}件目"
+  audio.list_end: "リストの終わりです。"
+  audio.error: "この項目は再生できませんでした（ファイルがないか、形式が対応していません）。"
+  audio.button.previous: "前へ"
+  audio.button.next: "次へ"
 labels:
   terms:
     unit: {singular: "単元", plural: "単元"}

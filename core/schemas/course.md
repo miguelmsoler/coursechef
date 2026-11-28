@@ -45,6 +45,7 @@ method:
   special_lesson: {tag_threshold: 3, window_units: 4, criterion_fail_streak: 2,
                    periodic_units: 2, min_days_between: 7}
 maintenance: {dir: maintenance, history_file: history.md, others_file: others.md, session_name: linear-algebra-fix}
+media: {pdf_viewer: null}       # or [program, args with {file} and {page}]: `media pdf` uses it
 triggers: {}                  # legacy: extra trigger phrases per skill (they now live in locale.yaml)
 ```
 
