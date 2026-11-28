@@ -186,6 +186,12 @@ the guide) → **learner approval** → `scaffold new` → `check` → prepare t
 approval is a real stop: method decisions belong to the learner. `scaffold new` validates
 everything first and refuses to overwrite an existing course.
 
+The course goes where the learner says. By default the generator proposes a folder next to the
+material; a subfolder of the material is accepted when the learner chooses it, because every
+inventory scan leaves course folders out (a finished course, or a destination holding only
+`_proposal/`), and the end-to-end "material untouched" check excludes it. `scaffold new`
+refuses the material folder itself, a course inside the kit, and a kit inside the material.
+
 ## 4b. Languages
 
 The course is taught in the language the learner speaks to the generator (any BCP-47 tag):

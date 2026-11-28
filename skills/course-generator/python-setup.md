@@ -14,8 +14,8 @@ Try these in order and keep the **first that prints `Python 3.x` with x ≥ 9**:
 4. the kit's shared environment, if an earlier course created it:
    `~/.coursechef/venv/Scripts/python.exe --version` (Windows) or
    `~/.coursechef/venv/bin/python --version` (macOS, Linux)
-5. a Python installed earlier with uv: `uv python find 3.12` (also try `~/.local/bin/uv`, where
-   uv installs itself, when `uv` alone is not found)
+5. a Python installed earlier with uv: `uv python find 3.12`, calling uv by one of the places
+   listed in section 2 when `uv` alone is not found
 
 Existing on the PATH is not enough: on Windows, `python` can be a placeholder that only opens
 the Microsoft Store and prints "Python was not found". Call the one that works **PY** and use it as
@@ -36,16 +36,18 @@ downloads an official Python build into the user's own folder: no administrator 
 password prompt (which you could not type), and that Python always includes everything the
 kit's setup needs. Steps:
 
-1. Get uv, if `uv --version` (or `~/.local/bin/uv --version`) fails:
-   - Windows: `winget install --id=astral-sh.uv -e --accept-source-agreements --accept-package-agreements`;
-     if winget is not available, the official installer:
-     `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`.
+1. Get uv, unless `uv --version` already works (also try the full paths below):
+   - Windows: the official installer,
+     `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`;
+     if it is blocked, `winget install --id=astral-sh.uv -e --accept-source-agreements --accept-package-agreements`.
    - macOS: `brew install uv` when Homebrew is installed; otherwise the official installer:
      `curl -LsSf https://astral.sh/uv/install.sh | sh`.
    - Linux: the official installer, `curl -LsSf https://astral.sh/uv/install.sh | sh`
      (or `wget -qO- https://astral.sh/uv/install.sh | sh` when curl is missing).
-   The installer puts `uv` in `~/.local/bin`; this session may not see it on its PATH yet, so
-   call it by that full path if `uv` alone is not found.
+   This session may not see the new `uv` on its PATH yet; call it by its full path: the official
+   installer puts it in `~/.local/bin/uv` (`~/.local/bin/uv.exe` on Windows); winget links it in
+   `%LOCALAPPDATA%\Microsoft\WinGet\Links\uv.exe`; Homebrew in `/opt/homebrew/bin/uv` or
+   `/usr/local/bin/uv`.
 2. `uv python install 3.12` (a version every package the kit uses has ready-made builds for).
    Then also `uv python install 3.12 --default`, which adds `python` and `python3` commands for
    future sessions; if this uv refuses the flag, skip it: courses find the shared environment
@@ -63,10 +65,12 @@ blocks it). Tell the learner which one you are trying and why:
   through the installer window (it may ask for their Mac password, which they type in that
   window, not to you).
 - Linux: the system package manager (`apt install python3 python3-venv`, `dnf install python3`,
-  `pacman -S python`, …) needs an administrator password, which you cannot type. Explain that
-  in one line and ask the learner to type in this chat `! sudo apt install python3 python3-venv`
-  (the `!` runs it in their own terminal, where they can enter the password). This is the only
-  case where the learner types anything, and only after uv failed.
+  `pacman -S python`, …) needs an administrator password, which you cannot type. On a desktop,
+  run it through `pkexec` (for example `pkexec apt install -y python3 python3-venv`): a
+  password window opens and the learner types their password there, not to you; say so before
+  running it. Only if there is no such window (a server, no desktop), as the very last resort,
+  explain in plain words that this one step needs their password and offer them the exact line
+  to paste into this chat after an exclamation mark, which runs it in their own terminal.
 
 After installing, search again as in section 1 (by full path if needed). If nothing works,
 stop and tell the learner plainly what failed, with the error's last lines; do not continue

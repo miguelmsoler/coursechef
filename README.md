@@ -202,10 +202,6 @@ python core/study.py inventory scan examples/mini-course/material --no-probe
 python core/study.py scaffold new --config examples/mini-course/proposal/course.yaml --guide examples/mini-course/proposal/guide.md --index examples/mini-course/proposal/units.yaml --locale examples/mini-course/proposal/locale.yaml --dest <an empty folder>
 ```
 
-The course folder may be a subfolder of the material: every inventory scan leaves course
-folders out. It may not be the material folder itself or lie inside the kit, and the kit may
-not lie inside the material; `scaffold new` refuses those.
-
 Maintenance commands, run from the kit (none touches the progress data, the guide or the index):
 
 ```
