@@ -4,8 +4,23 @@ optional_extras: [speech]
 config:
   # target_language: the language being learned (BCP-47, set by the generator, confirmed with the
   # learner). first_language: the learner's first language for contrasts; null = learner.language.
+  # audio and notation are read by the course's own scripts (recipe/: copied from examples/ only
+  # when the course needs them); the kit's tools never read them.
   module_config:
-    languages: {target_language: null, first_language: null}
+    languages:
+      target_language: null
+      first_language: null
+      audio:
+        # where dictation and listening audio comes from, decided with the learner when generating
+        # (recipe/20-tts.md): material | tts | local_voice | none (none: no dictation, no listening)
+        source: null
+        tts_engine: null            # edge-tts (online) | piper (a downloaded local voice) | null
+        voices: []                  # approved voice names of that engine for the target language
+        # audio review queue: on closing unit N, revisit unit N-back `days` days later
+        review_offsets: [[1, 1], [3, 3], [7, 6]]
+      notation:
+        distinctive_is_error: true  # a mark that tells two words apart is an error; any other is notation
+        input_substitutions: []     # [{written, means}]: what the learner's keyboard types instead of a mark
   course:
     unit_term: {singular: lesson, plural: lessons}
     segment_term: {singular: block, plural: blocks}

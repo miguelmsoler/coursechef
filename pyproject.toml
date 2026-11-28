@@ -16,5 +16,5 @@ speech = ["edge-tts", "faster-whisper"]
 dev = ["pytest"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "modules/languages/examples/tests"]
 addopts = "-q -p no:cacheprovider"
