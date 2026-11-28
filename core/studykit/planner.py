@@ -201,8 +201,9 @@ def advance_offer(course: Course, state: dict, index: dict, events: list[dict], 
 
     After a complete close, the next session is offered for today unless a method block applies
     (`reason`, checked in this order): today's plan still open (no extras while a plan runs), no
-    session today, today's plan not completed (every step done), something due (cards still due
-    today including the overflow over the cap, a revisit of a closed unit, a special lesson),
+    session today, today's plan not completed (every step done), something due (cards due today
+    within the daily review cap and not reviewed yet, a revisit of a closed unit, a special lesson;
+    cards left out only by the daily cap wait for tomorrow and do not block),
     a criterion's retry pending, today's accuracy below the threshold of the course's first ratio
     criterion (no scoring item today does not block), or a next session that does not start with
     a step that can be brought forward (only protocol steps can; retries, card reviews, revisits,
@@ -225,7 +226,7 @@ def advance_offer(course: Course, state: dict, index: dict, events: list[dict], 
     eff = events_mod.effective(events)
     deck = cards_mod.replay(eff, course.method["srs"])
     due = cards_mod.due(deck, today, course.method["srs"]["review_cap_per_day"])
-    left = [c["card"] for c in due["today"] + due["overflow"]]
+    left = [c["card"] for c in due["today"]]   # within the daily cap; what the cap left out waits
     if left:
         return no("due", cards=left)
     revisits = [q for q in state.get("review_queue") or [] if str(q["date"]) <= day]

@@ -173,7 +173,8 @@ good days; letting the tutor decide by impression makes it unreliable.
 **In the kit.** `plan propose` is deterministic; steps cannot start out of order; real minutes
 are logged to recalibrate estimates. At the close, `next write` returns `advance_offer`: the
 next session is offered for today in one line unless the tool finds a method block (today's
-plan not completed, something due, a criterion's retry pending, today's accuracy below the first
+plan not completed, something due (cards left out only by the daily review cap do not count:
+they wait for tomorrow), a criterion's retry pending, today's accuracy below the first
 criterion, a next step that cannot be brought forward: retries, card reviews, revisits and
 once-a-day steps never are). A later session the same day has its own plan and session id.
 

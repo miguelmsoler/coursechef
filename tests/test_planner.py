@@ -292,6 +292,29 @@ def test_cards_left_for_today_block_the_offer(run, clock):
     assert as_json(run("next", "write")[1])["advance_offer"]["allowed"] is True
 
 
+def test_cards_left_out_only_by_the_daily_cap_do_not_block_the_offer(run, clock):
+    """Method change approved by the owner: cards over the daily review cap wait for tomorrow and
+    no longer block the offer to advance; cards within the cap and not reviewed still do (above)."""
+    run("cards", "add", data=[{"prompt": f"{i} in ___", "answer": f"A{i}", "origin": "u1"} for i in range(10)])
+    clock("2026-03-03 09:00")
+    run("cards", "add", data=[{"prompt": f"{i} in ___", "answer": f"A{i}", "origin": "u1"} for i in range(10, 12)])
+    clock("2026-03-04 10:00")
+    plan = as_json(run("plan", "propose", "--write")[1])
+    due = as_json(run("cards", "due")[1])
+    assert len(due["today"]) == 10 and len(due["overflow"]) == 2      # the cap leaves two for tomorrow
+    for s in plan["steps"]:
+        run("step", "start", s["n"])
+        run("step", "done", s["n"])
+    run("plan", "close")
+    for c in due["today"][:9]:
+        run("cards", "review", c["card"], "pass")
+    offer = as_json(run("next", "write")[1])["advance_offer"]
+    assert offer == {"allowed": False, "reason": "due", "cards": [due["today"][9]["card"]]}   # within the cap
+    run("cards", "review", due["today"][9]["card"], "pass")
+    offer = as_json(run("next", "write")[1])["advance_offer"]
+    assert offer["reason"] != "due"                                      # only the cap's overflow is left
+
+
 def test_a_done_revisit_leaves_the_queue(run, clock):
     """A revisit of a closed unit used to stay in `review_queue` for ever, planned every day after
     its date (and it would have blocked the offer to advance for ever). Done, it leaves the queue."""

@@ -39,8 +39,8 @@ Talk to the learner in **{{language}}**.
 
 If the learner asks for more after a session was closed today, read `advance_offer` in
 `{{tool}} brief`: if `allowed`, it is a new session (step 4 plans it); if not, tell them in one
-plain line why (`reason`: today's plan was not completed, something is due, a criterion's retry
-is pending, today's accuracy is below the first criterion, or the next step cannot be brought
+plain line why (`reason`: today's plan was not completed, something is due (cards over the daily
+review cap are not: they wait for tomorrow), a criterion's retry is pending, today's accuracy is below the first criterion, or the next step cannot be brought
 forward) and what the next session holds.
 
 If the learner says they have less or more time, or wants something else: that is a re-plan.
