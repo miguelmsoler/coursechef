@@ -11,7 +11,7 @@ GOOD = {
         {"id": "f2", "label": "feature two", "has_pair": False, "contrast": "how it differs", "hints": ["h1", "h2"]},
     ],
     "pairs": [
-        {"feature": "f1", "words": ["shíp", "ship"], "glosses": ["g1", "g2"], "from_unit": "02",
+        {"feature": "f1", "words": ["sh\u00edp", "ship"], "glosses": ["g1", "g2"], "from_unit": "02",
          "verified": True},
         {"feature": "f1", "words": ["aa", "ab"], "glosses": ["g1", "g2"], "verified": False},
     ],

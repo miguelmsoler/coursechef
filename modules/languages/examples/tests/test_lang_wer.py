@@ -5,18 +5,18 @@ import wer
 
 def test_hyphen_is_a_separator_on_both_sides():
     assert wer.wer("good-day to you", "good day to you") == 0.0
-    assert wer.wer("good day to you", "good–day to you") == 0.0      # an en dash too
+    assert wer.wer("good day to you", "good\u2013day to you") == 0.0      # an en dash too
 
 
 def test_case_punctuation_and_unicode_form_do_not_count():
-    precomposed = "café au lait."
-    combining = "Café au LAIT"                                    # e + combining acute
+    precomposed = "caf\u00e9 au lait."
+    combining = "Cafe\u0301 au LAIT"                                    # e + combining acute
     assert wer.wer(precomposed, combining) == 0.0
 
 
 def test_diacritics_are_kept():
-    assert wer.wer("café", "cafe") == 1.0
-    assert wer.intelligibility("a café here", "a cafe here") == round(1 - 1 / 3, 4)
+    assert wer.wer("caf\u00e9", "cafe") == 1.0
+    assert wer.intelligibility("a caf\u00e9 here", "a cafe here") == round(1 - 1 / 3, 4)
 
 
 def test_alignment_counts_each_kind_of_error():
@@ -29,8 +29,8 @@ def test_alignment_counts_each_kind_of_error():
 
 
 def test_character_unit_for_scripts_without_spaces():
-    ref = "日本語です"
-    hyp = "日本語だ"
+    ref = "\u65e5\u672c\u8a9e\u3067\u3059"
+    hyp = "\u65e5\u672c\u8a9e\u3060"
     assert wer.wer(ref, hyp, unit="char") == 0.4
     assert wer.wer(ref, hyp) == 1.0                                     # one "word" for the word unit
 

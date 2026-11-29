@@ -44,8 +44,8 @@ def test_a_clean_and_a_failed_item_in_one_check_is_a_failed_check():
 
 def test_a_real_failed_word_displaces_the_generic_pair():
     q = pq.enter(pq.empty(), "f1", D, [["a", "b"], ["c", "d"]])
-    q = pq.update(q, [{"feature": "f1", "outcome": "fail", "word": "wörd"}], D)
-    assert q["features"]["f1"]["items"] == [{"words": ["wörd"], "origin": "real"}]
+    q = pq.update(q, [{"feature": "f1", "outcome": "fail", "word": "w\u00f6rd"}], D)
+    assert q["features"]["f1"]["items"] == [{"words": ["w\u00f6rd"], "origin": "real"}]
 
 
 def test_policy_comes_from_data_and_bad_results_are_refused():
@@ -75,7 +75,7 @@ def test_pairs_for_skips_unverified_and_later_units():
 
 def test_pair_queue_command_writes_the_state_through_the_tools(tmp_path, capsys, monkeypatch):
     monkeypatch.setenv("STUDY_NOW", "2026-03-02 10:00")
-    root = make_course(tmp_path / "c ñ", [("01", True), ("02", False)])
+    root = make_course(tmp_path / "c \u00f1", [("01", True), ("02", False)])
     results = tmp_path / "results.json"
     results.write_text(json.dumps([{"feature": "f1", "outcome": "fail", "word": "x"}]), encoding="utf-8")
     assert pq.main(["update", "--results", str(results), "--course", str(root), "--dry-run"]) == 0

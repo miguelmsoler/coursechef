@@ -20,7 +20,7 @@ import json
 import sys
 import unicodedata
 
-HYPHENS = "-‐‑‒–—―−⸺⸻﹘﹣－"
+HYPHENS = "-\u2010\u2011\u2012\u2013\u2014\u2015\u2212\u2e3a\u2e3b\ufe58\ufe63\uff0d"
 
 
 def normalize(text: str) -> str:
