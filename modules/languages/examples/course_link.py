@@ -29,6 +29,19 @@ def course_root(given: str | None = None) -> Path:
     raise SystemExit("no course.yaml found: run inside the course or pass --course DIR")
 
 
+def use_shared_environment(script: str) -> None:
+    """Run this script again inside the course's shared environment (where `study.py setup`
+    installed the extras: PyYAML, speech packages), as `tools/study.py` does. No-op when that
+    environment does not exist, when already inside it, or with COURSECHEF_NO_REEXEC set."""
+    folder = Path(script).resolve().parent.parent / "tools"
+    if not (folder / "coursechef").is_dir():
+        return
+    if str(folder) not in sys.path:
+        sys.path.insert(0, str(folder))
+    from coursechef import deps     # standard library only: safe before the re-exec
+    deps.reexec_in_venv(str(Path(script).resolve()), sys.argv[1:])
+
+
 def tools(root: Path):
     """The course's `coursechef` package (imported from <course>/tools when it is there)."""
     folder = Path(root) / "tools"

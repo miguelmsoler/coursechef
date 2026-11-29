@@ -86,6 +86,8 @@ def ratio(events: list[dict], unit: str | None, sources: list[str] | None) -> di
             if not e.get("scores", True):
                 excluded.append({"id": e.get("id"), "exercise": exercise, "item": e.get("item"),
                                  "reason": e.get("reason")})
+                if e.get("reason") in FLOOR_REASONS:   # as for items: an exclusion that could flatter
+                    floor_extra += e["total"]
                 continue
             correct += e["correct"]
             total += e["total"]

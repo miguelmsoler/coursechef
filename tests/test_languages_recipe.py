@@ -99,3 +99,22 @@ def test_speech_packages_the_recipe_uses_are_declared_or_documented():
     pron = (MODULE / "recipe/40-pronunciation.md").read_text(encoding="utf-8")
     for size in ("0.5 GB", "1.3 GB", "1–2 GB", "5 GB"):
         assert size in pron, size
+
+
+def test_copied_scripts_run_in_a_course_with_python_isolated(tmp_path, clock):
+    """Once copied to <course>/scripts/, a script finds the course's tools and its own siblings
+    under `python -I`, and goes through the shared-environment hook (a no-op when there is none)."""
+    import os
+    import shutil
+    import subprocess
+    dest = language_course(tmp_path)
+    shutil.copytree(MODULE / "examples", dest / "scripts", ignore=shutil.ignore_patterns("__pycache__"))
+    env = {k: v for k, v in os.environ.items() if k != "COURSECHEF_NO_REEXEC"}
+    env.update(COURSECHEF_VENV=str(tmp_path / "no-venv"), STUDY_NOW="2026-03-02 10:00")
+    for args in (["pair_queue.py", "show"], ["audio_review_queue.py", "due"]):
+        done = subprocess.run([sys.executable, "-I", str(dest / "scripts" / args[0]), *args[1:]], cwd=str(tmp_path),
+                              capture_output=True, text=True, env=env, timeout=120)
+        assert done.returncode == 0, done.stderr
+    done = subprocess.run([sys.executable, "-I", "-m", "pytest", "-q", "-p", "no:cacheprovider", "scripts/tests"],
+                          cwd=str(dest), capture_output=True, text=True, timeout=600)
+    assert done.returncode == 0, done.stdout[-2000:]                 # the copied tests pass inside the course

@@ -65,6 +65,7 @@ def test_a_voided_aggregate_stops_scoring():
     r = stats.ratio(events_mod.effective(raw), "01", ["exercise"])
     assert (r["correct"], r["total"]) == (8, 8)
     assert [x["reason"] for x in r["excluded"]] == ["induced"]
+    assert r["floor"] == round(8 / 18, 4)            # an induced exclusion lowers the floor, as for items
 
 
 def test_a_redictated_sentence_counts_once_its_last_attempt():

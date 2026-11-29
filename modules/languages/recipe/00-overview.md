@@ -22,7 +22,9 @@ The example scripts are in `../examples/` with their tests in `../examples/tests
 scripts the course uses, with their tests (and `tests/lang_examples_support.py`), to
 `<course>/scripts/` and `<course>/scripts/tests/`. **Not** to `<course>/tools/`: `tools/` is
 replaced on every `scaffold upgrade-tools`. Run the copied tests once inside the course
-(`python -m pytest scripts/tests -q`); they need no network, model or real data.
+(`python -m pytest scripts/tests -q`); they need no network, model or real data. Like
+`tools/study.py`, each script re-runs itself in the shared environment created by `setup`
+(where the speech packages are), so a plain `python scripts/<name>.py` is enough.
 
 ## The scripts adapt by data, never by editing their code
 
