@@ -58,12 +58,12 @@ def replay(events: list[dict], srs: dict) -> dict[str, dict]:
     return cards
 
 
-def same_answer_key(answer) -> str:
-    """Answers compared for "the same answer": Unicode-normalised, case-folded, spaces collapsed,
-    surrounding punctuation dropped. Diacritics are kept (they can be the point of a card)."""
-    text = unicodedata.normalize("NFKC", str(answer or "")).casefold()
-    text = re.sub(r"\s+", " ", text).strip()
-    return text.strip(" .,;:!?¡¿\"'«»“”‘’()[]")
+def answer_key(card: dict) -> str:
+    """Two cards have "the same answer" when the words that fill their gaps are the same, which is
+    not the same as their `answer` fields matching: two cards asking for the same ending both
+    store that ending, while the words they complete are different. Comparing the raw field
+    deferred one of them to tomorrow for nothing."""
+    return " ".join(answer_words(card))
 
 
 def reviewed_on(cards: dict[str, dict], day: dt.date) -> list[dict]:
@@ -84,10 +84,10 @@ def due(cards: dict[str, dict], today: dt.date, cap: int) -> dict:
                      key=lambda c: (c["due"], c["card"]))
     done_today = sum(1 for c in cards.values() for h in c["history"] if h["date"] == str(today))
     room = max(0, cap - done_today)
-    taken = {same_answer_key(c["answer"]) for c in reviewed_on(cards, today)}
+    taken = {answer_key(c) for c in reviewed_on(cards, today)}
     batch, overflow, deferred = [], [], []
     for c in pending:
-        key = same_answer_key(c["answer"])
+        key = answer_key(c)
         if key in taken:
             deferred.append(c)
         elif len(batch) < room:
@@ -103,24 +103,56 @@ def due(cards: dict[str, dict], today: dt.date, cap: int) -> dict:
 # --------------------------------------------------------------------------- give-aways inside a batch
 
 def plain_words(text: str) -> list[str]:
-    """Words compared for give-aways: Unicode NFC, case folded, marks (accents, long marks...)
-    dropped, every dash a separator, the rest of the punctuation ignored."""
-    text = unicodedata.normalize("NFD", unicodedata.normalize("NFC", str(text or "")))
+    """Words compared for give-aways: Unicode NFC, case folded, every dash a separator, the rest
+    of the punctuation ignored. **Marks are kept.**
+
+    Dropping them made an accented letter and its bare form the same word, which is only right
+    where the card takes the word's identity as known and asks how it is written. Measured on two
+    live decks: dropping them removed nothing in a Latin one (6 give-aways either way, because its
+    text always carries its long marks) and invented 12 give-aways out of 81 in a Portuguese one,
+    where the mark is the word. What the learner types is normalised elsewhere, with their own
+    typing equivalences: that is a different operation, on a different text, and does not belong
+    here.
+    """
     kept = []
-    for ch in text:
+    for ch in unicodedata.normalize("NFC", str(text or "")):
         cat = unicodedata.category(ch)
-        if cat == "Mn" or (cat.startswith("P") and cat != "Pd"):
+        if cat.startswith("P") and cat != "Pd":
             continue
         kept.append(" " if cat == "Pd" else ch)
-    return unicodedata.normalize("NFC", "".join(kept)).casefold().split()
+    return "".join(kept).casefold().split()
+
+
+def unmarked(words: list[str]) -> list[str]:
+    """The same words with their marks dropped. Not used to compare two cards (see `plain_words`):
+    only to tell a card's own hint that it names the answer, where the mark is exactly what the
+    card may be asking for."""
+    bare = unicodedata.normalize("NFD", " ".join(words))
+    return unicodedata.normalize("NFC", "".join(c for c in bare if unicodedata.category(c) != "Mn")).split()
+
+
+def _holds(seen: list[str], target: list[str]) -> bool:
+    """`target` appears in `seen` as a whole word or an unbroken phrase."""
+    size = len(target)
+    return bool(size) and any(seen[i:i + size] == target for i in range(len(seen) - size + 1))
 
 
 def answer_words(card: dict) -> list[str]:
-    """The whole word(s) that fill the gap, compared without case, marks or punctuation. A gap
-    inside a word (`xyz___` with answer `abc`) is rebuilt into the full word (`xyzabc`): a bare
-    ending would match everywhere."""
+    """The whole word(s) that fill the gaps. A gap inside a word (`xyz___` with answer `abc`) is
+    rebuilt into the full word (`xyzabc`): a bare ending would match everywhere.
+
+    With several gaps the answer names one part per gap, separated by commas, in order: two
+    gaps and the answer `ae, ae` fill one each. Filling every gap with the whole answer, as this
+    did, built words that exist nowhere and compared them against the deck."""
     answer = str(card.get("answer") or "")
-    filled = [tok.replace("___", answer) for tok in str(card.get("prompt") or "").split() if "___" in tok]
+    gapped = [tok for tok in str(card.get("prompt") or "").split() if "___" in tok]
+    parts = [p.strip() for p in answer.split(",")]
+    if len(gapped) == 1:
+        filled = [gapped[0].replace("___", answer)]
+    elif len(gapped) > 1 and len(parts) == len(gapped):
+        filled = [tok.replace("___", part) for tok, part in zip(gapped, parts)]
+    else:
+        filled = []                      # no gap, or an answer that does not say what fills each
     return plain_words(" ".join(filled) if filled else answer)
 
 
@@ -129,63 +161,44 @@ def gives_away(a: dict, b: dict) -> bool:
     card `b` as a whole word or phrase. Same word only: a related form does not give it away."""
     if a.get("card") == b.get("card"):
         return False
-    target = answer_words(b)
-    seen = plain_words(str(a.get("prompt") or "").replace("___", " "))
-    size = len(target)
-    return bool(size) and any(seen[i:i + size] == target for i in range(len(seen) - size + 1))
+    return _holds(plain_words(str(a.get("prompt") or "").replace("___", " ")), answer_words(b))
 
 
 def order_batch(batch: list[dict]) -> tuple[list[dict], list[dict]]:
-    """Reorder today's batch so that no card gives another away. Deterministic; a batch without
-    conflicts keeps its order.
+    """Order today's batch so that as few cards as possible are taken after something that gives
+    their answer away. Deterministic; a batch with no give-away keeps its order.
 
-    - Mutual (each shows the other's answer): the earlier card goes first in the batch and the
-      other last; with several mutual pairs, the first of each pair goes in the first half and the
-      other in the second half, each in their base order. Such a pair should be rewritten (one of
-      the two cards gets another sentence, with the learner's approval): it is reported.
-    - One way (A shows B's answer): B, the given-away card, comes before A, with at least one card
-      in between when the batch allows it; otherwise A comes right after B, never before.
-    Returns (ordered batch, conflicts as {kind: mutual|one_way, cards: [giver, given away]}).
+    Take first what nothing still to come gives away, ties in the base order. When every card
+    left is given away by another one left -- a cycle, which no order can undo -- take the one
+    the fewest give away, which is where the fewest answers leak. The old rules did the opposite
+    on a cycle: they kept the order and let every leak through. Measured over 30 simulated days
+    on a live deck, the difference is 24.1 conditioned hits a month against 2.6: the order, not
+    the way give-aways are judged, is what was keeping cards from ever moving forward.
+
+    Returns (ordered batch, conflicts). `mutual` (each shows the other's answer) is worth
+    rewriting, one of the two getting another sentence with the learner's approval, and `one_way`
+    says who shows whom. `exposed` names the pairs the order could not undo, the given-away card
+    second: a hit on that card is a conditioned hit, and nobody has to remember why.
     """
     n = len(batch)
     gives = {(i, j) for i in range(n) for j in range(n) if i != j and gives_away(batch[i], batch[j])}
     if not gives:
         return list(batch), []
+    left, order = list(range(n)), []
+    while left:
+        # what taking k now would expose: the cards still to come whose answer k shows
+        leaks = {k: sum(1 for p in left if (k, p) in gives) for k in left}
+        fewest = min(leaks.values())
+        pick = next(k for k in left if leaks[k] == fewest)        # ties: the base order
+        order.append(pick)
+        left.remove(pick)
+    place = {k: pos for pos, k in enumerate(order)}
     mutual = sorted({(min(i, j), max(i, j)) for i, j in gives if (j, i) in gives})
     one_way = sorted((i, j) for i, j in gives if (j, i) not in gives)
-    firsts: list[int] = []
-    seconds: list[int] = []
-    for i, j in mutual:
-        if i not in firsts + seconds and j not in firsts + seconds:
-            firsts.append(i)
-            seconds.append(j)
-    order = sorted(firsts) + [k for k in range(n) if k not in firsts and k not in seconds] + sorted(seconds)
-    before = {(j, i) for i, j in one_way}          # (x, y): x must come before y
-    # one-way constraints: a stable topological order, the current position breaking ties
-    left, placed = list(order), []
-    while left:
-        free = [k for k in left if not any((p, k) in before for p in left if p != k)]
-        pick = free[0] if free else left[0]        # a cycle of one-way give-aways: keep the order
-        placed.append(pick)
-        left.remove(pick)
-    order = placed
-    # at least one card between a given-away card and the one that gives it away, when possible
-    for _ in range(n):
-        changed = False
-        for x, y in sorted(before):
-            px, py = order.index(x), order.index(y)
-            if py != px + 1:
-                continue
-            if py + 1 < n and (y, order[py + 1]) not in before:
-                order[py], order[py + 1] = order[py + 1], order[py]
-                changed = True
-            elif px > 0 and (order[px - 1], x) not in before:
-                order[px - 1], order[px] = order[px], order[px - 1]
-                changed = True
-        if not changed:
-            break
+    exposed = sorted((i, j) for i, j in gives if place[i] < place[j])
     conflicts = [{"kind": "mutual", "cards": [batch[i]["card"], batch[j]["card"]]} for i, j in mutual]
     conflicts += [{"kind": "one_way", "cards": [batch[i]["card"], batch[j]["card"]]} for i, j in one_way]
+    conflicts += [{"kind": "exposed", "cards": [batch[i]["card"], batch[j]["card"]]} for i, j in exposed]
     return [batch[k] for k in order], conflicts
 
 
@@ -196,8 +209,33 @@ def creation_checks(candidate: dict, active: list[dict]) -> dict:
     the batch order and the same-answer deferral handle them at review time."""
     return {"gives_away": [c["card"] for c in active if gives_away(candidate, c)],
             "given_away_by": [c["card"] for c in active if gives_away(c, candidate)],
-            "same_answer_as": [c["card"] for c in active
-                               if same_answer_key(c.get("answer")) == same_answer_key(candidate.get("answer"))]}
+            "same_answer_as": [c["card"] for c in active if answer_key(c) == answer_key(candidate)],
+            "hint_shows_answer": hint_shows_answer(candidate)}
+
+
+HINT_RE = re.compile(r"\[([^\]]*)\]")
+
+
+def hint_shows_answer(card: dict) -> str:
+    """Whether the card's own hint supplies its own answer: `"exact"`, `"unmarked"` or `""`.
+
+    Nothing else checks a card against itself (`gives_away` answers False for one card), and a
+    hint is the one part of a prompt written freely, so it is where the answer leaks. Only the
+    bracketed hint is read: in the sentence the word may have to appear.
+
+    `"exact"` is always wrong -- the card asks for something it has already shown. `"unmarked"`
+    (it shows the word without its marks) is a fact, not a verdict: it makes the card one about
+    how the word is written, whatever it meant to ask, because a card cannot ask which word goes
+    there while naming the word. Whether that is what it meant to measure is for whoever writes
+    the card, at the moment they choose the hint.
+    """
+    target = answer_words(card)
+    if not target:
+        return ""
+    hint = plain_words(" ".join(HINT_RE.findall(str(card.get("prompt") or ""))))
+    if _holds(hint, target):
+        return "exact"
+    return "unmarked" if _holds(unmarked(hint), unmarked(target)) else ""
 
 
 def created_on(events: list[dict], day: dt.date) -> int:

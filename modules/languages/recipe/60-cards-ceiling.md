@@ -16,16 +16,27 @@ that unit. For a language course make it finer:
 
 Before creating a card, check:
 
-1. it is a full sentence with one gap (`___`), in the target language, under the ceiling;
+1. it is a full sentence in the target language, under the ceiling, with a gap (`___`) where the
+   error was;
 2. it has exactly one defensible answer (if two forms fit, add context until one does);
 3. the gloss or hint does not give the answer away;
 4. it trains the error that happened, not a neighbouring one;
-5. it does not give away another card of the same batch.
+5. it does not give away another **active** card, not only one of today's batch: tomorrow's
+   batch exists too, and the tool checks it against all of them.
 
-**Several gaps in one sentence: ask for the whole sentence.** When an error spans several words
-(an agreement, a verb with its pronoun), the card's answer is the whole sentence, not a set of
-gaps, so the learner rebuilds the structure instead of filling isolated slots.
+**One sentence, one card.** When an error spans several words (an agreement, a verb with its
+pronoun), that is **one** card with a gap at each of them, not one card per word: the learner
+rebuilds the structure instead of filling isolated slots, and two cards made from one sentence
+would show each other's answers for as long as they both live. The answer names one part per
+gap, in order, separated by commas.
 
-Batch order is the tool's job (`uv run --script tools/study.py cards due` defers cards with the same
-answer to another day; a hit after the answer was given away is reviewed as `conditioned`).
-When two cards of a batch give each other away, show the one that is given away first.
+Batch order is the tool's job: `uv run --script tools/study.py cards due` orders the batch so
+that as few cards as possible are reached after their answer has been shown, defers to another
+day the cards that share an answer, and names in `exposed` the pairs no order could separate. A
+hit on one of those is reviewed as `conditioned`. Take the order as given; it is computed.
+
+How a give-away is judged is the kit's rule, not this module's, and it is the same in every
+course: the whole word that fills the gap, marks and all (`skills/grader`). For a language course
+the consequence worth naming is that **the stored text carries its own marks** -- a sentence
+saved without its accents or its long marks hides a real give-away, and the card that asks for
+the mark is exactly the card that pays for it.

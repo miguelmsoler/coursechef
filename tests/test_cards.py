@@ -151,43 +151,82 @@ def test_batch_without_conflicts_keeps_its_order():
     assert ids(ordered) == ["C001", "C002", "C003"] and conflicts == []
 
 
-def test_mutual_give_away_goes_first_and_last():
+def test_a_cycle_exposes_one_card_and_says_which():
     batch = [c("C001", "one ___ here", "zeta"), c("C002", "the ___ is near Alpha", "river"),
              c("C003", "the beta ___", "gamma"), c("C004", "a River ___ flows", "alpha")]
     # C002 shows C004's answer "alpha"; C004 shows C002's answer "river": a mutual pair
     ordered, conflicts = cards_mod.order_batch(batch)
-    assert ids(ordered) == ["C002", "C001", "C003", "C004"]
-    assert conflicts == [{"kind": "mutual", "cards": ["C002", "C004"]}]
+    assert ids(ordered) == ["C001", "C003", "C002", "C004"]
+    assert conflicts == [{"kind": "mutual", "cards": ["C002", "C004"]},
+                         {"kind": "exposed", "cards": ["C002", "C004"]}]
 
 
-def test_two_mutual_pairs_split_in_halves():
+def test_two_cycles_expose_one_card_each_and_no_more():
+    """No order undoes a cycle, so the batch is judged by how many cards it leaves exposed: one
+    per cycle is the floor, and the pair is reported so that one of the two can be rewritten."""
     batch = [c("C001", "___ meets bravo", "alfa"), c("C002", "___ meets alfa", "bravo"),
              c("C003", "___ meets delta", "charlie"), c("C004", "___ meets charlie", "delta")]
     ordered, conflicts = cards_mod.order_batch(batch)
-    assert ids(ordered) == ["C001", "C003", "C002", "C004"]
-    assert [x["kind"] for x in conflicts] == ["mutual", "mutual"]
+    assert ids(ordered) == ["C001", "C002", "C003", "C004"]
+    assert [x["cards"] for x in conflicts if x["kind"] == "exposed"] == [["C001", "C002"], ["C003", "C004"]]
 
 
-def test_one_way_give_away_puts_the_given_away_card_first_with_a_gap():
+def test_a_one_way_give_away_is_undone_by_the_order_and_nothing_stays_exposed():
+    """The whole point of ordering: what can be arranged away leaves no conditioned hit behind.
+    The old rules also wanted a card in between; that bought nothing and is gone."""
     batch = [c("C001", "the ___ sat on the mat", "cat"), c("C002", "a ___ sat down", "mat"),
              c("C003", "birds ___", "fly")]
-    # C001 shows "mat", the answer of C002: C002 comes before C001, with a card between them
     ordered, conflicts = cards_mod.order_batch(batch)
-    assert ids(ordered) == ["C002", "C003", "C001"]
-    assert conflicts == [{"kind": "one_way", "cards": ["C001", "C002"]}]
-    two = cards_mod.order_batch(batch[:2])[0]                     # no room for a gap: right after it
-    assert ids(two) == ["C002", "C001"]
+    assert ids(ordered) == ["C002", "C001", "C003"]
+    assert [x["kind"] for x in conflicts] == ["one_way"]          # reported, but not exposed
+    assert ids(cards_mod.order_batch(batch[:2])[0]) == ["C002", "C001"]
 
 
-def test_give_away_compares_whole_words_without_case_or_marks():
+def test_give_away_compares_whole_words_and_keeps_their_marks():
+    """Marks are part of the word. Folding them made an accented letter and its bare form the
+    same, which invented 12 give-aways out of 81 in a live Portuguese deck and removed none at
+    all in a Latin one, whose text always carries its long marks. A name spelled out letter by
+    letter is the case that shows it: it holds the bare letter, while the card asks for the mark."""
     a_macron = "\u0101"
-    hort = c("C001", "in the hort___ there are roses", "us")       # a gap inside a word: the word is "hortus"
+    hort = c("C001", "in the hort___ there are roses", "us")      # a gap inside a word: the word is "hortus"
     shows = c("C002", "Hortus magnus est ___", "ibi")
     assert cards_mod.answer_words(hort) == ["hortus"] and cards_mod.gives_away(shows, hort)
     assert not cards_mod.gives_away(c("C003", "horti sunt ___", "multi"), hort)   # a related form is not the same word
-    marked = c("C004", "she lives in ___", "R" + a_macron + "ma")
-    assert cards_mod.gives_away(c("C005", "rama is ___", "big"), marked)
     assert not cards_mod.gives_away(c("C006", "the us of it ___", "x"), hort)     # never the bare ending
+    marked = c("C004", "she lives in ___", "R" + a_macron + "ma")
+    assert cards_mod.gives_away(c("C005", "R" + a_macron + "ma is ___", "big"), marked)
+    assert not cards_mod.gives_away(c("C007", "rama is ___", "big"), marked)      # same letters, other word
+    accented = c("C008", "ele ___ mec\u00e2nico", "\u00e9")
+    spelled = c("C009", "o nome dele se escreve R-E-I-C-H e ___ assim", "sim")
+    assert not cards_mod.gives_away(spelled, accented)
+
+
+def test_the_same_answer_is_what_fills_the_gap_not_the_stored_field():
+    """Two cards asking for an ending both store the ending, and deferring one of them to
+    tomorrow for "the same answer" is wrong: what the learner answers is the whole word. Compared
+    after the gap is filled, not on the raw field, which is where this was passing unnoticed."""
+    o = "\u014d"
+    assert cards_mod.answer_key(c("C001", "in hort___ ambulo", o)) != \
+        cards_mod.answer_key(c("C002", "in voc\u0101bul___ sunt litterae", o))
+    assert cards_mod.answer_key(c("C003", "the ___ is near", "oppidum")) == \
+        cards_mod.answer_key(c("C004", "a large ___ here", "oppidum"))
+
+
+def test_several_gaps_take_one_part_of_the_answer_each():
+    """One sentence is one card, so a card can have more than one gap. Filling every gap with the
+    whole answer built words that exist nowhere and compared those against the deck."""
+    card = c("C001", "in Graeci\u0101 mult___ \u012bnsul___ sunt", "ae, ae")
+    assert cards_mod.answer_words(card) == ["multae", "\u012bnsulae"]
+
+
+def test_a_card_is_checked_against_its_own_hint():
+    """Nothing else checks a card against itself, and the hint is the part written freely, so it
+    is where the answer leaks. Showing it outright is always wrong; showing it without its marks
+    is reported as what it is: the card now asks how a word it has named is written."""
+    assert cards_mod.hint_shows_answer(c("C001", "the ___ sat [the cat of the house]", "cat")) == "exact"
+    assert cards_mod.hint_shows_answer(c("C002", "ele ___ [do verbo ser: e]", "\u00e9")) == "unmarked"
+    assert cards_mod.hint_shows_answer(c("C003", "the ___ sat [a small animal]", "cat")) == ""
+    assert cards_mod.hint_shows_answer(c("C004", "the cat ___ [a verb]", "sat")) == ""   # the sentence may say it
 
 
 def test_cli_due_reports_conflicts_and_add_checks_new_cards(course, run, clock):
@@ -195,7 +234,8 @@ def test_cli_due_reports_conflicts_and_add_checks_new_cards(course, run, clock):
     _, out = run("cards", "add", data=[{"prompt": "the ___ sat on the mat", "answer": "cat", "origin": "ex 1"},
                                         {"prompt": "a ___ sat down", "answer": "mat", "origin": "ex 2"}])
     result = as_json(out)
-    assert result["conflicts"] == {"C002": {"gives_away": [], "given_away_by": ["C001"], "same_answer_as": []}}
+    assert result["conflicts"] == {"C002": {"gives_away": [], "given_away_by": ["C001"], "same_answer_as": [],
+                                            "hint_shows_answer": ""}}
     clock("2026-03-03 10:00")
     _, out = run("cards", "due")
     due = as_json(out)

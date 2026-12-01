@@ -117,28 +117,50 @@ Creating:
   `[{"prompt": "... ___ ...", "answer": "...", "origin": "unit 3 ex. 5", "tags": ["..."], "severity": "severe"}]`.
   The script applies the daily cap (severe first) and skips duplicates; tell the learner how
   many were created. Its `conflicts` names a new card whose prompt shows the answer of an active
-  card (`gives_away`), whose answer another card already shows (`given_away_by`), or that shares
-  its answer with another (`same_answer_as`). If the material has another sentence with the same
-  gap, use it instead; otherwise keep the card (the review order and the deferral handle it) and
-  never change an older card without the learner's approval.
+  card (`gives_away`), whose answer another card already shows (`given_away_by`), that shares its
+  answer with another (`same_answer_as`), or whose own hint names its answer
+  (`hint_shows_answer`). If the material has another sentence with the same gap, use it instead;
+  otherwise keep the card (the review order and the deferral handle it) and never change an older
+  card without the learner's approval.
+  `hint_shows_answer` is the one that is about this card alone. `exact` means the hint gives the answer
+  away outright: rewrite the hint before writing the card. `unmarked` means the hint names the word
+  without its marks, which is not a verdict but a fact worth seeing: the card now asks **how that
+  word is written**, whatever it meant to ask, because a card cannot ask which word goes there
+  while naming it. Keep it if that is what you meant to measure; change the hint if it is not.
 
-Before writing a card, check it (`cards add` checks points 2-4 for you and reports them):
+Before writing a card, check it (`cards add` checks points 2-6 for you and reports them):
 1. Faithful to the source: the sentence or problem copied as it is, from the exercise, its key
    or the learner's corrected answer, else from the material checked on the page image; the gap
    replaces exactly what failed.
-2. Its visible part does not contain, as a word, the answer of another active card.
-3. Its answer is not already shown by another active card.
-4. It does not share its answer with another active card, unless there is no alternative.
-5. Any hint in brackets describes the situation without a copyable form.
-Fix 1 and 5 before writing; for 2-4, look for another sentence with the same gap first.
+2. It is not another card's sentence again, nor a piece of one: a sentence already carded, or
+   contained in one, asks the same item twice and each one shows the other.
+3. Its visible part does not contain, as a word, the answer of another active card.
+4. Its answer is not already shown by another active card.
+5. It does not share its answer with another active card, unless there is no alternative.
+6. Any hint in brackets describes the situation without a copyable form, and does not name the
+   answer (`hint_shows_answer`).
+Fix 1, 2 and 6 before writing; for 3-5, look for another sentence with the same gap first.
+
+**What counts as giving away.** A coincidence gives an answer away only when seeing it supplies
+what that card asks for. Not "does the word appear?" but "does seeing this answer the
+question?". The script answers it the only way it can be answered the same in every course: the
+whole word that fills the gap, marks and all. So the ending alone never matches (the card asks
+for the ending **of that word**), a related form never matches (it asks for that form), and a
+word written without its marks is a different word (where the mark is the word, seeing the bare
+form supplies nothing). It follows that what a card stores has to carry its own marks: a
+sentence saved without them would hide a real give-away.
 
 Reviewing:
 1. `{{tool}} cards due` lists today's batch **without answers**, **in the order to take them**:
-   the tool arranges it so that no card shows the answer of a card still to come. Cards under
+   the tool arranges it so that as few cards as possible are reached after something that shows
+   their answer. Take them in that order; it is computed, not a suggestion. Cards under
    `deferred` share their answer with another card of today: the tool keeps them for tomorrow so
    that one does not give the other away. Do not show them today. A `mutual` entry in
    `conflicts` (each card shows the other's answer) is worth rewriting: say so in one line and
    propose another sentence for one of the two, changed only with the learner's approval.
+   An `exposed` entry names a pair no order could separate: the second card of the pair is
+   reached after its answer has been shown, so a hit on it is a conditioned hit (point 4) and you
+   do not have to remember why.
 2. Show **one prompt at a time**. After the learner answers, run `{{tool}} cards answer ID`,
    compare, write the verdict with a short reason (feedback first), then record it:
    `{{tool}} cards review ID pass|fail|conditioned`.
@@ -149,7 +171,9 @@ Reviewing:
 4. **A conditioned hit is not clean.** If the learner got it right after its answer had appeared
    earlier in the batch (in a correction, an example or another card), record `conditioned`, not
    `pass`: the card does not move forward and comes back tomorrow at the same interval. Say so in
-   one line, without reproach.
+   one line, without reproach. The `exposed` entries of `conflicts` already name the cards this
+   happened to between cards; what only you can see is the answer leaking through **your own
+   explanation**, which is what point 3 is for.
 5. The command returns the next date; a card marked `leech` (it keeps failing) feeds the next
    special lesson. Do not reschedule by hand.
 
