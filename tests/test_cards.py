@@ -1,4 +1,5 @@
 """Spaced repetition: fixed intervals, failures only, caps, retirement, leeches."""
+import itertools
 import datetime as dt
 
 from conftest import as_json
@@ -167,18 +168,20 @@ def test_a_cycle_exposes_one_card_and_says_which():
              c("C003", "the beta ___", "gamma"), c("C004", "a River ___ flows", "alpha")]
     # C002 shows C004's answer "alpha"; C004 shows C002's answer "river": a mutual pair
     ordered, conflicts = cards_mod.order_batch(batch)
-    assert ids(ordered) == ["C001", "C003", "C002", "C004"]
+    assert ids(ordered) == ["C001", "C002", "C003", "C004"]       # the pair kept apart as well
     assert conflicts == [{"kind": "mutual", "cards": ["C002", "C004"]},
                          {"kind": "exposed", "cards": ["C002", "C004"]}]
 
 
 def test_two_cycles_expose_one_card_each_and_no_more():
     """No order undoes a cycle, so the batch is judged by how many cards it leaves exposed: one
-    per cycle is the floor, and the pair is reported so that one of the two can be rewritten."""
+    per cycle is the floor, and the pair is reported so that one of the two can be rewritten.
+    Within that floor the two cycles are interleaved, which is the same separation rule at work:
+    the card that shows an answer is not asked immediately after the one it showed it to."""
     batch = [c("C001", "___ meets bravo", "alfa"), c("C002", "___ meets alfa", "bravo"),
              c("C003", "___ meets delta", "charlie"), c("C004", "___ meets charlie", "delta")]
     ordered, conflicts = cards_mod.order_batch(batch)
-    assert ids(ordered) == ["C001", "C002", "C003", "C004"]
+    assert ids(ordered) == ["C001", "C003", "C002", "C004"]
     assert [x["cards"] for x in conflicts if x["kind"] == "exposed"] == [["C001", "C002"], ["C003", "C004"]]
 
 
@@ -195,6 +198,11 @@ def test_a_one_way_give_away_is_undone_and_the_two_are_kept_apart():
     assert ids(ordered) == ["C002", "C003", "C001"]
     assert [x["kind"] for x in conflicts] == ["one_way"]          # reported, but not exposed
     assert ids(cards_mod.order_batch(batch[:2])[0]) == ["C002", "C001"]   # no room: right after
+    # and whatever order they arrive in: choosing only among the cards free at that instant spent
+    # the neutral card first whenever it came before the given-away one, leaving nothing to put
+    # in between. A real batch of three did exactly that.
+    for base in itertools.permutations(batch):
+        assert ids(cards_mod.order_batch(list(base))[0]) == ["C002", "C003", "C001"]
 
 
 def test_give_away_compares_whole_words_and_keeps_their_marks():

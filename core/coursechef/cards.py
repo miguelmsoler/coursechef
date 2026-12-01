@@ -169,6 +169,12 @@ def gives_away(a: dict, b: dict) -> bool:
     return _holds(plain_words(str(a.get("prompt") or "").replace("___", " ")), answer_words(b))
 
 
+def _leaks(order: list[int], gives: set) -> int:
+    """How many cards this order reaches after something has shown their answer."""
+    place = {k: pos for pos, k in enumerate(order)}
+    return sum(1 for i, j in gives if place[i] < place[j])
+
+
 def order_batch(batch: list[dict]) -> tuple[list[dict], list[dict]]:
     """Order today's batch so that as few cards as possible are taken after something that gives
     their answer away. Deterministic; a batch with no give-away keeps its order.
@@ -176,7 +182,8 @@ def order_batch(batch: list[dict]) -> tuple[list[dict], list[dict]]:
     Take first what nothing still to come gives away, ties in the base order, and never take a
     card right after the one whose answer it shows: the question would follow the answer with
     nothing in between, and distance between seeing a thing and being asked it is what the whole
-    schedule is made of. When every card left is given away by another one left -- a cycle, which
+    schedule is made of (that part is best effort: it is given up before a leak, and a batch can
+    be too tight for it). When every card left is given away by another one left -- a cycle, which
     no order can undo -- take the one the fewest give away, which is where the fewest answers
     leak. The old rules did the opposite on a cycle: they kept the order and let every leak
     through. Measured over 30 simulated days on a live deck, the difference is 24.1 conditioned
@@ -214,6 +221,29 @@ def order_batch(batch: list[dict]) -> tuple[list[dict], list[dict]]:
         pick = (apart or tied)[0]
         order.append(pick)
         left.remove(pick)
+    # The tie-break above only chooses among the cards free at that instant, so a neutral card
+    # that came earlier in the base order is spent before the given-away card is reached and
+    # there is nothing left to put in between. One pass back over the result fixes that, and
+    # only ever by a swap that leaks no more than the order already did.
+    leaking = _leaks(order, gives)
+    for _ in range(n):
+        moved = False
+        for i, j in sorted(gives):
+            at_i, at_j = order.index(i), order.index(j)
+            if at_i != at_j + 1:                                  # not "asked right after shown"
+                continue
+            for a, b in ((at_i, at_i + 1), (at_j - 1, at_j)):     # the giver later, or the other earlier
+                if not (0 <= a < b < n):
+                    continue
+                swapped = list(order)
+                swapped[a], swapped[b] = swapped[b], swapped[a]
+                if _leaks(swapped, gives) <= leaking:
+                    order, moved = swapped, True
+                    break
+            if moved:
+                break
+        if not moved:
+            break
     place = {k: pos for pos, k in enumerate(order)}
     mutual = sorted({(min(i, j), max(i, j)) for i, j in gives if (j, i) in gives})
     one_way = sorted((i, j) for i, j in gives if (j, i) not in gives)
