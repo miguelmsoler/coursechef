@@ -22,9 +22,10 @@ The example scripts are in `../examples/` with their tests in `../examples/tests
 scripts the course uses, with their tests (and `tests/lang_examples_support.py`), to
 `<course>/scripts/` and `<course>/scripts/tests/`. **Not** to `<course>/tools/`: `tools/` is
 replaced on every `scaffold upgrade-tools`. Run the copied tests once inside the course
-(`python -m pytest scripts/tests -q`); they need no network, model or real data. Like
-`tools/study.py`, each script re-runs itself in the shared environment created by `setup`
-(where the speech packages are), so a plain `python scripts/<name>.py` is enough.
+(`uv run --with pytest -m pytest scripts/tests -q`); they need no network, model or real data.
+Like `tools/study.py`, each script carries a PEP 723 header with the Python and the packages it
+needs, so it is run the same way: `uv run --script scripts/<name>.py`. Nothing is installed into
+the course: uv resolves each script's packages per run.
 
 ## The scripts adapt by data, never by editing their code
 
@@ -60,8 +61,8 @@ at the end):
 1. Draft the configuration with the `languages` module; fill `module_config.languages`.
 2. Decide the audio chain (above) and copy the scripts it needs.
 3. Write the guide's language sections from `10-` to `70-` (only those that apply).
-4. If pronunciation is in: seed `data/phonetics.yaml`, run `python scripts/phonetics_validate.py`.
+4. If pronunciation is in: seed `data/phonetics.yaml`, run `uv run --script scripts/phonetics_validate.py`.
 5. After `scaffold new`, run the copied tests inside the course.
 
-Media always goes through the core player (`python tools/study.py media play ...`, a page in
+Media always goes through the core player (`uv run --script tools/study.py media play ...`, a page in
 the learner's browser; `docs/media.md`); never through an external desktop player.

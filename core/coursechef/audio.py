@@ -196,13 +196,27 @@ class Player:
 # --------------------------------------------------------------------------- the system player
 
 def open_with_os(path: Path) -> str:
-    """Last resort: the operating system's default player (no segment control)."""
+    """Last resort: the operating system's default player (no segment control).
+
+    Every system's way of asking can simply not be there: a Linux container without `xdg-open`
+    (where this crashed with an uncaught FileNotFoundError), a stripped-down macOS image without
+    `open`, a Windows file type with nothing registered. That is a clean failure with a reason,
+    like the browser path, never a traceback in the middle of a study session."""
     if os.name == "nt":
-        os.startfile(str(path))  # type: ignore[attr-defined]
+        opener = "the Windows shell (os.startfile)"
     elif sys.platform == "darwin":
-        subprocess.Popen(["open", str(path)])
+        opener = "open"
     else:
-        subprocess.Popen(["xdg-open", str(path)])
+        opener = "xdg-open"
+    try:
+        if os.name == "nt":
+            os.startfile(str(path))  # type: ignore[attr-defined]
+        else:
+            subprocess.Popen([opener, str(path)])
+    except (OSError, ValueError) as e:
+        raise StudyError(f"no player could be opened for {path.name}: this system could not run {opener} ({e}); "
+                         f"install the `audio` extra (add it to `requires:` in course.yaml) to play here in "
+                         f"the terminal, or open the file by hand", 3) from e
     return "os-default"
 
 

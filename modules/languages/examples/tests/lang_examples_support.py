@@ -4,11 +4,8 @@ No network, no models, no real course: a throwaway course folder is built in a t
 """
 from __future__ import annotations
 
-import os
 import sys
 from pathlib import Path
-
-os.environ.setdefault("COURSECHEF_NO_REEXEC", "1")   # tests never re-run themselves elsewhere
 
 HERE = Path(__file__).resolve().parent
 SCRIPTS = HERE.parent                      # kit: modules/languages/examples; course: <course>/scripts

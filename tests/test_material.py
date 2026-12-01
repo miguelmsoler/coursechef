@@ -87,17 +87,49 @@ def test_audio_segment_maths():
 
 
 def test_doctor_reports_exactly_what_is_missing(monkeypatch):
+    """What `doctor` says has to be doable. A package is missing for one of two reasons, and the
+    header of the `study.py` that ran says which: it is not declared there (so no run will ever
+    have it until the extra is in `requires:`), or it is declared and the command was simply not
+    run through uv."""
     import importlib.util
     real = importlib.util.find_spec
     monkeypatch.setattr(importlib.util, "find_spec", lambda name, *a: None if name == "miniaudio" else real(name, *a))
     report = deps.doctor(["audio"])
     assert report["ok"] is False and report["extras"]["audio"]["missing"][0]["package"] == "miniaudio"
-    # the fix names the study.py that was run: here the kit's own (no course exists yet)
-    assert report["fix"].startswith("python ") and report["fix"].endswith("core/study.py setup --extras audio")
+    # the kit's own study.py declares core + pdf, not audio: adding the extra is the only fix
+    assert report["extras"]["audio"]["declared"] is False
+    assert "does not declare these packages" in report["fix"] and "miniaudio" in report["fix"]
+    assert "core/study.py" in report["fix"] and "requires:" in report["fix"]
     assert "Fix with one command" in deps.format_doctor(report)
-    assert deps.doctor([])["extras"]["core"]["ok"] is True
+    assert "setup" not in report["fix"], "there is no setup command any more: uv resolves per run"
+
+    # a package the header does declare, missing: the command was not run through uv
+    monkeypatch.setattr(importlib.util, "find_spec", lambda name, *a: None if name == "yaml" else real(name, *a))
+    report = deps.doctor([])
+    assert report["fix"] == "run it through uv: " + deps.run_command("<command>")
+    assert report["fix"].startswith("run it through uv: uv run --script ") and "core/study.py" in report["fix"]
+
+    monkeypatch.undo()
+    report = deps.doctor([])
+    assert report["extras"]["core"]["ok"] is True and report["declares"] == deps.packages(["pdf"])
+    assert report["uv"]["found"] is True and report["uv"]["version"], "uv runs everything: doctor reports it"
+    assert report["python"]["pinned"] == "3.12" and report["python"]["requires"] == "==3.12.*"
+    assert report["ok"] is True and report["fix"] is None
+    shown = deps.format_doctor(report)
+    assert "uv " + report["uv"]["version"] in shown and "Python 3.12 pinned" in shown
+    assert "shared" not in shown and "venv" not in shown
     with pytest.raises(StudyError):
         deps.doctor(["nodejs"])
+
+
+def test_doctor_without_uv_says_to_install_it(monkeypatch):
+    """uv is the one prerequisite: with none, nothing else matters and the report says so."""
+    monkeypatch.setattr(deps, "find_uv", lambda: None)
+    report = deps.doctor([])
+    assert report["ok"] is False and report["uv"] == {"found": False, "path": None, "version": None,
+                                                      "install": deps.UV_DOCS}
+    assert report["fix"] == f"install uv, the only prerequisite: {deps.UV_DOCS}"
+    assert "NOT FOUND" in deps.format_doctor(report)
 
 
 def test_only_pip_packages_no_other_runtime():

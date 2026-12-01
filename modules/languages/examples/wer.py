@@ -1,3 +1,7 @@
+# /// script
+# requires-python = "==3.12.*"
+# dependencies = []
+# ///
 """Word error rate, intelligibility and a word-by-word diff: pure functions, no models, no content.
 
 Copied into a language course's scripts/ (recipe/30-dictation.md, recipe/40-pronunciation.md).
@@ -11,7 +15,7 @@ Works for any language and script:
 - `unit="char"` compares characters instead of words, for scripts written without spaces
   (the course says which in its data, never this file).
 
-    python scripts/wer.py --ref "the reference sentence" --hyp "what was heard"
+    uv run --script scripts/wer.py --ref "the reference sentence" --hyp "what was heard"
 """
 from __future__ import annotations
 

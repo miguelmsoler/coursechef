@@ -194,7 +194,8 @@ def _yaml():
     try:
         import yaml  # type: ignore
     except ImportError as e:  # pragma: no cover
-        raise StudyError("PyYAML is required: python -m pip install pyyaml", 1) from e
+        raise StudyError("PyYAML is required: run this through uv, which installs what the script's "
+                         "header declares (uv run --script <the study.py you just ran> ...)", 1) from e
     return yaml
 
 

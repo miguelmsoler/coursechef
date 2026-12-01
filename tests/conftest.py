@@ -1,6 +1,5 @@
 """Shared fixtures. Tests never touch the network, a real course or the user's home."""
 import json
-import os
 import sys
 from pathlib import Path
 
@@ -8,7 +7,6 @@ import pytest
 
 KIT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(KIT / "core"))
-os.environ["COURSECHEF_NO_REEXEC"] = "1"
 
 from coursechef import cli, scaffold  # noqa: E402
 from coursechef.config import Course  # noqa: E402

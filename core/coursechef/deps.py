@@ -1,26 +1,37 @@
-"""Dependencies: one runtime (Python), one environment, one command to fix it.
+"""Dependencies: uv is the only thing a user installs, and every command runs through it.
 
-Principle (docs/design.md, "Minimal installs"): the standard library first;
-pip-installable packages with wheels when needed; no Node, no browser plugins,
-no system binaries in the required path. Python itself is the one prerequisite;
-when it is missing, the assistant installs it with the learner's permission
-(skills/course-generator/python-setup.md), and everything else is installed here. Packages are grouped in extras that a
-course declares in course.yaml (`requires:`), and `study.py setup` installs
-exactly those into a single virtual environment shared by every course.
+Principle (docs/design.md, "Minimal installs"): the standard library first; pip-installable
+packages with wheels when needed; no Node, no browser plugins, no system binaries in the
+required path. uv is the single prerequisite: when it is missing the assistant installs it with
+the learner's permission (skills/course-generator/python-setup.md), and uv brings the
+interpreter and the packages by itself.
+
+Each `study.py` carries a PEP 723 inline metadata header with the Python it needs and the
+packages it may import, so `uv run --script <path> <command>` resolves them per run from uv's
+cache: nothing is written into a course folder and there is no environment to create, activate
+or repair. Packages are grouped in extras that a course declares in course.yaml (`requires:`);
+the generator writes that course's header from them (`scaffold._copy_tools`).
 """
 from __future__ import annotations
 
 import importlib.util
 import os
+import re
 import shutil
 import subprocess
 import sys
-import venv
 from pathlib import Path
 
 from .io import StudyError
 
-MIN_PYTHON = (3, 9)
+# The Python every script asks uv for, as an exact minor version: a floor (">=3.12") is not a
+# pin, and uv then downloads the newest CPython there is (measured on a clean Debian container:
+# ">=3.12" fetched 3.15.2). Pinning keeps every machine on the version the packages were checked
+# against, and uv installs it when the machine has none.
+PINNED_PYTHON = "3.12"
+REQUIRES_PYTHON = f"=={PINNED_PYTHON}.*"
+# The floor for running the tools by hand, outside uv (the pin above is what the header asks for).
+MIN_PYTHON = tuple(int(part) for part in PINNED_PYTHON.split("."))
 
 # extra -> [(import name, pip name, why)]
 EXTRAS: dict[str, list[tuple[str, str, str]]] = {
@@ -32,39 +43,179 @@ EXTRAS: dict[str, list[tuple[str, str, str]]] = {
     "speech": [("edge_tts", "edge-tts", "text-to-speech for dictations (languages module, optional)"),
                ("faster_whisper", "faster-whisper", "speech recognition for pronunciation checks (optional)")],
 }
-NO_VENV = ("this Python cannot create a virtual environment with pip (some Linux distributions ship it "
-           "without the venv module, e.g. without the python3-venv package); use a Python that can, such as "
-           "one installed with uv, and run setup with it")
 OPTIONAL_BINARIES = {"pdftoppm": "fallback PDF renderer (not needed when pypdfium2 is installed)",
                      "ffmpeg": "only to cut or convert media by hand"}
 
+UV_DOCS = "https://docs.astral.sh/uv/getting-started/installation/"
 
-def venv_dir() -> Path:
-    return Path(os.environ.get("COURSECHEF_VENV") or Path.home() / ".coursechef" / "venv")
+# Every place uv can be, in the order to try, after the PATH itself: a session that started
+# before uv was installed does not see it on its PATH, and each installer puts it somewhere else.
+# Written as the documentation writes them ($HOME, %LOCALAPPDATA%); `uv_candidates()` turns them
+# into real paths and `uv_shell_candidates()` into what a POSIX shell understands.
+#
+# ONE list. The project hooks' shell command (adapters/claude/adapter.py), the instructions the
+# model reads and the generator's prose all come from here, because two hand-kept copies of a
+# list like this drift, and a hook that looks in the wrong place disables its guard in silence.
+UV_PLACES: tuple[tuple[str, str], ...] = (
+    ("$HOME/.local/bin/uv", "the official installer"),
+    ("$HOME/.local/bin/uv.exe", "the official installer on Windows"),
+    ("/opt/homebrew/bin/uv", "Homebrew on Apple silicon"),
+    ("/usr/local/bin/uv", "Homebrew on Intel Macs, and manual installs on Linux"),
+    ("$HOME/.cargo/bin/uv", "an install through cargo"),
+    ("/home/linuxbrew/.linuxbrew/bin/uv", "Linuxbrew"),
+    ("%LOCALAPPDATA%\\Microsoft\\WinGet\\Links\\uv.exe", "the winget link on Windows"),
+)
 
 
-def venv_python(folder: Path | None = None) -> Path:
-    folder = folder or venv_dir()
-    return folder / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+def uv_shell_candidates() -> list[str]:
+    """UV_PLACES as a POSIX shell expands them (what a project hook puts in its command line)."""
+    out = []
+    for place, _ in UV_PLACES:
+        if place.startswith("%"):
+            variable, _, rest = place[1:].partition("%")
+            place = f"${variable}" + rest.replace("\\", "/")
+        out.append(place)
+    return out
 
 
-def in_shared_venv() -> bool:
+def uv_prose_places() -> list[str]:
+    """UV_PLACES as prose names them (`~` for the home folder), to keep documents in step."""
+    return [place.replace("$HOME/", "~/") for place, _ in UV_PLACES]
+
+
+def uv_candidates() -> list[Path]:
+    """UV_PLACES as real paths on this machine, skipping the ones whose variable is not set."""
+    out = []
+    for place, _ in UV_PLACES:
+        if place.startswith("$HOME/"):
+            out.append(Path.home() / place[len("$HOME/"):])
+        elif place.startswith("%"):
+            variable, _, rest = place[1:].partition("%")
+            value = os.environ.get(variable)
+            if value:
+                out.append(Path(value) / rest.replace("\\", "/").lstrip("/"))
+        else:
+            out.append(Path(place))
+    return out
+
+HEADER_RE = re.compile(r"(?m)^# /// script\n(?:#[^\n]*\n)*?# ///\n")
+
+
+def find_uv() -> str | None:
+    """uv as a command to run: the uv that is already running us, else the PATH, else wherever an
+    install left it (UV_PLACES).
+
+    uv exports `UV` with the full path of the binary it is running as -- verified to survive a
+    reduced PATH, which is what a hook-launched process gets. Under this kit's contract everything
+    runs through uv, so that variable is an exact answer where the list below is only a search;
+    asking for it first also sidesteps separator and extension differences on Windows."""
+    running = os.environ.get("UV")
+    if running:
+        try:
+            if Path(running).is_file():
+                return running
+        except OSError:
+            pass
+    found = shutil.which("uv")
+    if found:
+        return found
+    for path in uv_candidates():
+        try:
+            if path.is_file() and (os.name == "nt" or os.access(path, os.X_OK)):
+                return str(path)
+        except OSError:
+            continue
+    return None
+
+
+def uv_probe(uv: str | None = None) -> tuple[str | None, str | None]:
+    """Run `uv --version`: (version, None) when uv answers, (None, why) when the binary exists but
+    cannot be run (it fails, hangs or is not executable), (None, None) when there is no uv."""
+    uv = uv or find_uv()
+    if not uv:
+        return None, None
     try:
-        return Path(sys.prefix).resolve() == venv_dir().resolve()
+        done = subprocess.run([uv, "--version"], capture_output=True, text=True, timeout=30)
+    except subprocess.TimeoutExpired:
+        return None, "it did not answer `--version` within 30 seconds"
+    except (OSError, subprocess.SubprocessError) as e:
+        return None, f"it could not be started: {e}"
+    if done.returncode != 0:
+        said = (done.stderr or done.stdout or "").strip().splitlines()
+        return None, f"`--version` exited with code {done.returncode}" + (f": {said[0]}" if said else "")
+    parts = done.stdout.split()
+    version = parts[1] if len(parts) > 1 and parts[0] == "uv" else (done.stdout.strip() or None)
+    return (version, None) if version else (None, "`--version` printed nothing")
+
+
+def uv_version(uv: str | None = None) -> str | None:
+    """The version uv reports ("0.12.18"), or None when uv cannot be run at all."""
+    return uv_probe(uv)[0]
+
+
+def known_extras(extras: list[str]) -> list[str]:
+    """`core` first, then the course's own, each one checked against EXTRAS."""
+    out = list(dict.fromkeys(["core", *extras]))
+    for extra in out:
+        if extra not in EXTRAS:
+            raise StudyError(f"unknown extra {extra!r}; known: {sorted(EXTRAS)}")
+    return out
+
+
+def packages(extras: list[str]) -> list[str]:
+    """The pip names a script that uses these extras must declare in its header."""
+    return sorted({pip for extra in known_extras(extras) for _, pip, _ in EXTRAS[extra]})
+
+
+def extras_declared_by(pips: list[str]) -> list[str]:
+    """The extras whose packages a header already declares in full (what a header says about the
+    course's `requires:` when course.yaml cannot be read)."""
+    return [extra for extra in EXTRAS if extra != "core" and all(pip in pips for _, pip, _ in EXTRAS[extra])]
+
+
+def script_header(extras: list[str]) -> str:
+    """The PEP 723 inline metadata block that makes a `study.py` runnable with `uv run --script`."""
+    names = ", ".join(f'"{pip}"' for pip in packages(extras))
+    return ("# /// script\n"
+            f'# requires-python = "{REQUIRES_PYTHON}"\n'
+            f"# dependencies = [{names}]\n"
+            "# ///\n")
+
+
+DEPENDENCIES_RE = re.compile(r"(?m)^#\s*dependencies\s*=\s*\[([^\]]*)\]")
+
+
+def read_header(text: str) -> str | None:
+    match = HEADER_RE.search(text)
+    return match.group(0) if match else None
+
+
+def header_packages(text: str) -> list[str] | None:
+    """The pip names a script's PEP 723 header declares, None when it carries no header."""
+    header = read_header(text)
+    if header is None:
+        return None
+    found = DEPENDENCIES_RE.search(header)
+    return [p.strip().strip("\"'") for p in found.group(1).split(",") if p.strip()] if found else []
+
+
+def declared_packages(script: Path | None = None) -> list[str] | None:
+    """What the `study.py` being reported on declares, read from the file itself: the header is
+    the only thing that decides which packages a run has."""
+    try:
+        return header_packages((script or invoked_script()).read_text(encoding="utf-8"))
     except OSError:
-        return False
+        return None
 
 
-def reexec_in_venv(script: str, argv: list[str]) -> None:
-    """If the shared environment exists and we are not in it, run the same command there.
-    Skills can then always call plain `python tools/study.py ...`."""
-    if os.environ.get("COURSECHEF_NO_REEXEC") or in_shared_venv():
-        return
-    python = venv_python()
-    if not python.exists() or (argv and argv[0] == "setup"):
-        return
-    env = dict(os.environ, COURSECHEF_NO_REEXEC="1")
-    sys.exit(subprocess.call([str(python), "-I", script, *argv], env=env))
+def set_header(text: str, extras: list[str]) -> str:
+    """The same script with its PEP 723 header replaced by the one these extras need."""
+    header = script_header(extras)
+    if HEADER_RE.search(text):
+        return HEADER_RE.sub(lambda _: header, text, count=1)
+    lines = text.split("\n")
+    at = 1 if lines and lines[0].startswith("#!") else 0     # after the shebang, before the docstring
+    return "\n".join(lines[:at]) + ("\n" if at else "") + header + "\n".join(lines[at:])
 
 
 def invoked_script() -> Path:
@@ -83,60 +234,145 @@ def shown_path(path: Path) -> str:
     return f'"{text}"' if " " in text else text
 
 
-def setup_command(extras: list[str], script: Path | None = None) -> str:
-    wanted = ",".join(e for e in extras if e != "core") or "core"
-    return f"python {shown_path(script or invoked_script())} setup --extras {wanted}"
+def run_command(args: str = "<command>", script: Path | None = None) -> str:
+    """How every command is run: `uv run --script <the study.py that is running> <command>`."""
+    return f"uv run --script {shown_path(script or invoked_script())} {args}".rstrip()
 
 
 def missing(extras: list[str]) -> dict[str, list[tuple[str, str, str]]]:
     out: dict[str, list[tuple[str, str, str]]] = {}
-    for extra in extras:
-        if extra not in EXTRAS:
-            raise StudyError(f"unknown extra {extra!r}; known: {sorted(EXTRAS)}")
+    for extra in known_extras(extras):
         lacking = [item for item in EXTRAS[extra] if importlib.util.find_spec(item[0]) is None]
         if lacking:
             out[extra] = lacking
     return out
 
 
+def packages_fix(undeclared: dict[str, list[str]], script: Path | None = None) -> str:
+    """What to do when a package cannot be imported. Two different causes, and the header of the
+    `study.py` that ran says which: a package it declares is missing only because the command was
+    not run through uv; a package it does not declare will never arrive until the extra that
+    brings it is in the course's `requires:` and the tools are refreshed."""
+    if undeclared:
+        named = "; ".join(f"{extra}: {', '.join(pips)}" for extra, pips in undeclared.items())
+        return (f"the header of {shown_path(script or invoked_script())} does not declare these packages "
+                f"({named}); add the extra to `requires:` in course.yaml and refresh the tools with "
+                f"`scaffold upgrade-tools --dest .` from the kit")
+    return f"run it through uv: {run_command('<command>', script)}"
+
+
+def extra_fix(extra: str, script: Path | None = None) -> str:
+    """The one thing to do when the packages of one extra cannot be imported, for the error
+    message of a command that needs them."""
+    pips = [pip for _, pip, _ in EXTRAS[extra]]
+    header = declared_packages(script)
+    lacking = [pip for pip in pips if pip not in header] if header is not None else []
+    return packages_fix({extra: lacking} if lacking else {}, script)
+
+
 def doctor(extras: list[str], script: Path | None = None) -> dict:
-    """What is installed, what is missing, and the single command that fixes it (naming the
-    `study.py` that was run: the kit's before a course exists, the course's inside one)."""
-    extras = list(dict.fromkeys(["core", *extras]))
+    """Is the machine ready? uv and the Python it pins, the packages this course's header brings,
+    and the one thing to do when something is missing (naming the `study.py` that was run: the
+    kit's before a course exists, the course's inside one)."""
+    extras = known_extras(extras)
     lacking = missing(extras)
+    uv = find_uv()
+    version, uv_error = uv_probe(uv)
     python_ok = sys.version_info >= MIN_PYTHON
+    header = declared_packages(script)
+    undeclared = {extra: [pip for _, pip, _ in items if header is not None and pip not in header]
+                  for extra, items in lacking.items()}
+    undeclared = {extra: pips for extra, pips in undeclared.items() if pips}
     report = {
-        "python": {"version": ".".join(map(str, sys.version_info[:3])), "ok": python_ok,
-                   "executable": sys.executable},
-        "environment": {"shared_venv": str(venv_dir()), "exists": venv_python().exists(),
-                        "active": in_shared_venv()},
+        # `found`: a uv binary exists. `error` appears only when it exists and cannot be run.
+        "uv": {"found": bool(uv), "path": uv, "version": version, "install": UV_DOCS,
+               **({"error": uv_error} if uv and not version else {})},
+        "python": {"pinned": PINNED_PYTHON, "requires": REQUIRES_PYTHON, "ok": python_ok,
+                   "version": ".".join(map(str, sys.version_info[:3])), "executable": sys.executable},
+        "declares": header,
         "extras": {e: {"ok": e not in lacking,
+                       "declared": header is None or all(pip in header for _, pip, _ in EXTRAS[e]),
                        "missing": [{"package": pip, "why": why} for _, pip, why in lacking.get(e, [])]}
                    for e in extras},
         "optional_binaries": {name: {"found": bool(shutil.which(name)), "why": why}
                               for name, why in OPTIONAL_BINARIES.items()},
-        "ok": python_ok and not lacking,
+        "ok": bool(version) and python_ok and not lacking,
         "fix": None,
     }
-    if lacking:
-        report["fix"] = setup_command(extras, script)
+    if uv and not version:
+        # installed but broken: installing it again is the wrong advice, the binary and its error are the data
+        report["fix"] = (f"uv is installed at {uv} but cannot be run ({uv_error}); run `{uv} --version` to see it "
+                         f"yourself, then repair or reinstall uv: {UV_DOCS}")
+    elif not version:
+        report["fix"] = f"install uv, the only prerequisite: {UV_DOCS}"
+    elif lacking:
+        report["fix"] = packages_fix(undeclared, script)
     elif not python_ok:
-        report["fix"] = f"install Python {MIN_PYTHON[0]}.{MIN_PYTHON[1]} or newer"
+        report["fix"] = (f"run it through uv ({run_command('<command>', script)}): the header asks for "
+                         f"Python {REQUIRES_PYTHON} and uv installs {PINNED_PYTHON} when the machine has "
+                         f"no such version")
+    return report
+
+
+# A deterministic guard an assistant installs in a course (a hook, a wrapper) appends one line
+# here when it could not run at all. Core does not know which guards exist -- that is the
+# adapter's business -- but it does report that one of them was off, because a guard that stops
+# silently is worse than no guard: nothing looks wrong and the rule it enforces is simply gone.
+GUARD_LOG = ".guard-off.log"
+
+
+def guard_report(root: Path | str) -> list[dict]:
+    """What the guards of this course recorded about themselves, for `doctor`."""
+    path = Path(root) / GUARD_LOG
+    try:
+        lines = [ln.strip() for ln in path.read_text(encoding="utf-8", errors="replace").splitlines() if ln.strip()]
+    except OSError:
+        return []
+    if not lines:
+        return []
+    detail = (f"{len(lines)} call(s) ran with a guard disabled, first {lines[0]!r}, last {lines[-1]!r} "
+              f"(recorded in {path.name})")
+    return [{"name": "course guards", "ok": False, "path": str(path), "entries": len(lines), "detail": detail,
+             "fix": (f"the guard could not run: make uv findable (install it: {UV_DOCS}) and then delete "
+                     f"{shown_path(path)} to clear this report")}]
+
+
+def with_guards(report: dict, guards: list[dict]) -> dict:
+    """Fold the assistant's own deterministic guards into the report (the adapter knows them;
+    core only passes them through). A guard that is not running makes `doctor` fail: one that
+    stopped silently is exactly what this is for."""
+    report["guards"] = guards
+    broken = [g for g in guards if not g.get("ok")]
+    if broken:
+        report["ok"] = False
+        report["fix"] = report["fix"] or broken[0].get("fix")
     return report
 
 
 def format_doctor(report: dict) -> str:
-    lines = [f"Python {report['python']['version']}: {'ok' if report['python']['ok'] else 'TOO OLD'}",
-             f"Shared environment: {report['environment']['shared_venv']} "
-             f"({'active' if report['environment']['active'] else 'present' if report['environment']['exists'] else 'not created'})"]
+    uv = report["uv"]
+    python = report["python"]
+    if uv["version"]:
+        uv_line = f"uv {uv['version']} at {uv['path']}"
+    elif uv["found"]:
+        uv_line = f"uv: FOUND at {uv['path']} BUT IT CANNOT RUN ({uv.get('error')})"
+    else:
+        uv_line = f"uv: NOT FOUND (tried the PATH and {', '.join(uv_prose_places())})"
+    lines = [uv_line,
+             f"Python {python['pinned']} pinned by the script headers ({python['requires']}); "
+             f"this run: {python['version']}" + ("" if python["ok"] else " TOO OLD")]
     for extra, info in report["extras"].items():
         if info["ok"]:
             lines.append(f"[{extra}] ok")
         else:
             for m in info["missing"]:
-                lines.append(f"[{extra}] MISSING {m['package']}: {m['why']}")
+                state = "MISSING" if info["declared"] else "NOT IN THE HEADER:"
+                lines.append(f"[{extra}] {state} {m['package']}: {m['why']}")
     for name, info in report["optional_binaries"].items():
         lines.append(f"(optional) {name}: {'found' if info['found'] else 'not found'} ({info['why']})")
+    for guard in report.get("guards") or []:
+        lines.append(f"Guard {guard['name']}: ok" if guard.get("ok")
+                     else f"Guard {guard['name']}: NOT RUNNING. {guard.get('detail', '')}")
     kit = report.get("kit")
     if kit is not None:
         if kit["found"]:
@@ -146,33 +382,3 @@ def format_doctor(report: dict) -> str:
                          f"session needs it; to record where it is now:\n  {kit['fix']}")
     lines.append("Everything needed is installed." if report["ok"] else f"Fix with one command:\n  {report['fix']}")
     return "\n".join(lines)
-
-
-def setup(extras: list[str], upgrade: bool = False) -> dict:
-    """Create the shared virtual environment if needed and install the extras into it."""
-    extras = list(dict.fromkeys(["core", *extras]))
-    for extra in extras:
-        if extra not in EXTRAS:
-            raise StudyError(f"unknown extra {extra!r}; known: {sorted(EXTRAS)}")
-    folder = venv_dir()
-    python = venv_python(folder)
-    created = False
-    if not python.exists():
-        folder.parent.mkdir(parents=True, exist_ok=True)
-        try:
-            venv.EnvBuilder(with_pip=True, clear=False).create(str(folder))
-        except (OSError, subprocess.CalledProcessError) as e:
-            shutil.rmtree(folder, ignore_errors=True)   # a half-made environment would look ready
-            raise StudyError(NO_VENV + f" ({e})", 3) from e
-        if not python.exists():
-            shutil.rmtree(folder, ignore_errors=True)
-            raise StudyError(NO_VENV, 3)
-        created = True
-    packages = sorted({pip for extra in extras for _, pip, _ in EXTRAS[extra]})
-    cmd = [str(python), "-m", "pip", "install", "--disable-pip-version-check", "--quiet"]
-    if upgrade:
-        cmd.append("--upgrade")
-    proc = subprocess.run(cmd + packages, capture_output=True, text=True)
-    if proc.returncode != 0:
-        raise StudyError(f"pip failed installing {packages}:\n{proc.stderr.strip()[-1500:]}", 3)
-    return {"venv": str(folder), "created": created, "installed": packages, "python": str(python)}

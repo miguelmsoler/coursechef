@@ -6,13 +6,13 @@
    one sentence per line. Do not show it.
 2. Audio, numbered and without titles (`--bare`): the material's own recording of those
    sentences (`{{tool}} media play --list LIST.json --bare`, one `{file, start, end}` per
-   sentence), or, when the course synthesises its audio, `python scripts/dictation_build.py --unit <unit id>`
+   sentence), or, when the course synthesises its audio, `uv run --script scripts/dictation_build.py --unit <unit id>`
    (it builds and checks one file per sentence, may leave out a sentence no voice could say and
    rewrites the key accordingly, and prints the playlist to play with `--bare`). The learner
    listens up to twice per sentence and types it all.
 3. **Defective audio** (cut, garbled, a different word), reported by the learner or heard by you:
    before showing any key, say that sentence again with another voice
-   (`python scripts/dictation_build.py --unit <unit id> --exercise dictation-YYYYMMDD --redo N`,
+   (`uv run --script scripts/dictation_build.py --unit <unit id> --exercise dictation-YYYYMMDD --redo N`,
    then play its `retry-NN.json` with `--bare`; with material audio, replay the segment). Log
    the first attempt with `"attempt": 1, "scores": false, "reason": "media_defect"` and no
    `errors`, the new one with `"attempt": 2`. At most three attempts; then the sentence is left

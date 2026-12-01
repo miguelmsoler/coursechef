@@ -5,13 +5,13 @@ import re
 import pytest
 
 from conftest import EXAMPLE, KIT, as_json
-from coursechef import scaffold
+from coursechef import deps, scaffold
 from coursechef.config import Course, normalize_config, validate_config
 from coursechef.io import StudyError, dump_yaml, load_yaml, parse_yaml
 from coursechef.locale import LOCALES, Messages, load_catalog
 
 EXPECTED = [
-    "course.yaml", "locale.yaml", "guide.md", "CLAUDE.md", "requirements.txt",
+    "course.yaml", "locale.yaml", "guide.md", "CLAUDE.md",
     "tools/locales/en.yaml",
     "sources/units.yaml", "sources/README.md", "keys/README.md",
     "progress/README.md", "progress/state.yaml", "progress/events.jsonl", "progress/journal.md",
@@ -118,13 +118,35 @@ def test_every_module_generates_a_valid_course(tmp_path, clock, modules, capsys)
     if "languages" in modules:
         assert generated["requires"] == ["audio"] and "dictation" in generated["method"]["sources"]
         assert [s["id"] for s in generated["method"]["protocol"]["daily"]] == ["note"]
-        assert "miniaudio" in (dest / "requirements.txt").read_text(encoding="utf-8")
+        header = deps.read_header((dest / "tools" / "study.py").read_text(encoding="utf-8"))
+        assert "miniaudio" in header            # the header is where a course declares its packages
     if modules == ["stem", "video"]:
         ids = [c["id"] for c in generated["method"]["criteria"]]
         assert ids == ["exercises", "problems", "explain_back", "recall"]
         locale = load_yaml(dest / "locale.yaml")
         assert locale["language"] == "en-GB"
         assert locale["triggers"]["session"] == load_catalog(LOCALES / "en.yaml")["triggers"]["session"]
+
+
+def test_the_courses_tools_declare_exactly_the_extras_it_asked_for(course, tmp_path):
+    """The generated `tools/study.py` carries a PEP 723 header, and that header is what decides
+    the packages of every `uv run --script tools/study.py ...`: the course's extras, no more."""
+    entry = course.root / "tools" / "study.py"
+    text = entry.read_text(encoding="utf-8")
+    assert text.startswith("#!/usr/bin/env python3\n# /// script\n")
+    assert deps.header_packages(text) == deps.packages(course.config.get("requires") or [])
+    assert deps.header_packages(text) == ["pyyaml"]                 # the mini course needs no extra
+    assert f'requires-python = "{deps.REQUIRES_PYTHON}"' in text and deps.REQUIRES_PYTHON == "==3.12.*"
+    # an extra added to the method is in the header after the tools are refreshed, and only then
+    raw = load_yaml(course.config_path)
+    raw["requires"] = ["audio", "pdf"]
+    course.config_path.write_text(dump_yaml(raw), encoding="utf-8")
+    result = scaffold.upgrade_tools(course.root)
+    assert result["declares"] == ["miniaudio", "pillow", "pypdf", "pypdfium2", "pyyaml"]
+    assert deps.header_packages(entry.read_text(encoding="utf-8")) == result["declares"]
+    # the kit's own entry point declares what generation needs (core + pdf), written the same way
+    kit_header = deps.read_header((KIT / "core" / "study.py").read_text(encoding="utf-8"))
+    assert kit_header == deps.script_header(["pdf"])
 
 
 def test_upgrade_tools_and_render_leave_progress_alone(course, run):
@@ -160,7 +182,7 @@ def test_upgrade_tools_renames_a_course_from_before_the_rename(course):
     assert not legacy.exists() and (tools / "coursechef" / "cli.py").exists()
     assert "from coursechef import" in entry.read_text(encoding="utf-8")
     proc = subprocess.run([sys.executable, "-I", str(entry), "check", "--course", str(course.root)],
-                          capture_output=True, text=True, env=dict(os.environ, COURSECHEF_NO_REEXEC="1"))
+                          capture_output=True, text=True, env=dict(os.environ))
     assert proc.returncode == 0, proc.stdout + proc.stderr
     assert {p.name: p.read_bytes() for p in course.progress.iterdir() if p.is_file()} == progress
 
@@ -170,7 +192,7 @@ def test_course_tools_run_isolated_from_the_kit(course):
     import os
     import subprocess
     import sys
-    env = dict(os.environ, COURSECHEF_NO_REEXEC="1", STUDY_NOW="2026-03-02 10:00")
+    env = dict(os.environ, STUDY_NOW="2026-03-02 10:00")
     proc = subprocess.run([sys.executable, "-I", str(course.root / "tools" / "study.py"), "brief"],
                           cwd=str(course.root), capture_output=True, env=env)
     assert proc.returncode == 0, proc.stderr.decode("utf-8", "replace")
@@ -185,21 +207,19 @@ def test_course_tools_run_isolated_from_the_kit(course):
 # --------------------------------------------------------------------------- where the kit is (maintenance)
 
 def test_doctor_names_the_study_py_that_was_run(course):
-    from coursechef import deps
     tools = course.root / "tools" / "study.py"
-    command = deps.setup_command(["pdf", "audio"], script=tools)
-    assert command.startswith('python "') and command.endswith('tools/study.py" setup --extras pdf,audio')
-    assert deps.setup_command([]).endswith("core/study.py setup --extras core")     # run from the kit
+    assert deps.run_command("doctor", script=tools).startswith('uv run --script "')
+    assert deps.run_command("doctor", script=tools).endswith('tools/study.py" doctor')
+    assert deps.run_command("scaffold render").endswith("core/study.py scaffold render")   # from the kit
     import subprocess
     import sys
-    import os
     proc = subprocess.run([sys.executable, "-I", str(tools), "doctor", "--extras", "pdf", "--json"],
-                          cwd=course.root, capture_output=True, text=True,
-                          env=dict(os.environ, COURSECHEF_NO_REEXEC="1"))
+                          cwd=course.root, capture_output=True, text=True)
     report = json.loads(proc.stdout)
     assert report["kit"]["found"] is True and report["kit"]["path"] == KIT.as_posix()
-    if report["fix"]:                                     # pdf missing here: the course's own tools are named
-        assert report["fix"] == "python tools/study.py setup --extras pdf"
+    if report["fix"]:   # the mini course declares no `pdf`, so its header does not carry those packages
+        assert "does not declare these packages" in report["fix"] and "pypdf" in report["fix"]
+        assert "tools/study.py" in report["fix"] and "scaffold upgrade-tools" in report["fix"]
 
 
 def test_set_kit_records_a_moved_kit(course, run, tmp_path, capsys):

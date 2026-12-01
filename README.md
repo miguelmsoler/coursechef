@@ -63,8 +63,8 @@ studied in Japanese, a Portuguese course in Spanish.
 
    Name any folder you like for the course, or let Claude propose one. Claude asks what it
    needs to know about you (what you already know, your goal, how long you study per session).
-   If Python or one of the free packages the course needs is missing, Claude asks for your
-   permission and installs it itself. Then it proposes the method and **waits for your
+   If uv, the one small free program the course's tools run on, is missing, Claude asks for
+   your permission and installs it itself. Then it proposes the method and **waits for your
    approval**; nothing is generated before you say yes. Finally it prepares the first unit
    (later units are prepared when you reach them).
 4. **Study.** Open Claude Code **in the course folder** and say "what's on today" (in your
@@ -144,9 +144,9 @@ Everything that can be done deterministically is done by a script: state, loggin
 scheduling, lookups. The assistant spends judgment only on teaching. The learner's record is
 an append-only event log from which every number and every readable view is computed. The
 method (protocol, criteria, error types, intervals) is data in one configuration file, approved
-by the learner. Python is the only runtime and, besides Python itself, nothing beyond a handful
-of pip packages is ever installed. Why, in detail: [`docs/design.md`](docs/design.md) and
-[`docs/principles.md`](docs/principles.md).
+by the learner. The only thing ever installed is uv, a small program that fetches Python and
+the few packages the tools need by itself. Why, in detail: [`docs/design.md`](docs/design.md)
+and [`docs/principles.md`](docs/principles.md).
 
 ## For developers and contributors
 
@@ -155,14 +155,18 @@ kit or prefer the command line.
 
 ### Requirements
 
-- Python 3.9 or newer (the generator installs it when missing, after asking:
+- uv, the only thing to install (the generator installs it when missing, after asking:
   [`skills/course-generator/python-setup.md`](skills/course-generator/python-setup.md),
-  decision in [`docs/pending-decisions.md`](docs/pending-decisions.md) §13).
+  decision in [`docs/pending-decisions.md`](docs/pending-decisions.md) §13). It fetches Python
+  3.12 when the machine has none. If uv cannot be installed, generation stops; there is no
+  fallback.
 - Claude Code, to use the generator and to study.
-- Python packages, by what you use. `study.py doctor` tells you exactly what is missing and
-  `study.py setup` installs it into one shared environment (`~/.coursechef/venv`;
-  `COURSECHEF_VENV` chooses another place). Every `study.py` command uses it by itself; to
-  uninstall, delete that folder and the kit folder.
+- Python packages, by what you use. Each `study.py` declares its own in a PEP 723 header and uv
+  resolves them per run from its cache; nothing is installed into the course folder or a shared
+  environment. `study.py doctor` reports what is missing. To uninstall, delete the kit folder
+  (and, if you want the space back, uv's cache, `uv cache dir`, plus `~/.coursechef/models`,
+  the only place anything is kept outside the kit: the voice and speech-recognition models a
+  `languages` course downloads on demand, up to about 2 GB).
 
 | What you use | Extra | Packages | System software |
 | --- | --- | --- | --- |
@@ -180,11 +184,11 @@ PDF pages open there too (`study.py media play|pdf`, [`docs/media.md`](docs/medi
 
 ### By hand
 
-Install once, from the kit folder (add `,audio` for courses with recordings):
+Install uv once (see [uv's documentation](https://docs.astral.sh/uv/getting-started/installation/)),
+then run everything from the kit folder; the first run fetches Python and the packages:
 
 ```
-python core/study.py doctor --extras pdf          # what is missing?
-python core/study.py setup --extras pdf           # installs it
+uv run --script core/study.py doctor              # is everything ready?
 ```
 
 The generator as a plugin: `claude --plugin-dir "/path/to/coursechef"` for one session, or
@@ -198,21 +202,21 @@ way at your clone with `scaffold set-kit`.
 Generation without an assistant, on the bundled example:
 
 ```
-python core/study.py inventory scan examples/mini-course/material --no-probe
-python core/study.py scaffold new --config examples/mini-course/proposal/course.yaml --guide examples/mini-course/proposal/guide.md --index examples/mini-course/proposal/units.yaml --locale examples/mini-course/proposal/locale.yaml --dest <an empty folder>
+uv run --script core/study.py inventory scan examples/mini-course/material --no-probe
+uv run --script core/study.py scaffold new --config examples/mini-course/proposal/course.yaml --guide examples/mini-course/proposal/guide.md --index examples/mini-course/proposal/units.yaml --locale examples/mini-course/proposal/locale.yaml --dest <an empty folder>
 ```
 
 Maintenance commands, run from the kit (none touches the progress data, the guide or the index):
 
 ```
-python core/study.py scaffold upgrade-tools --dest <course>     # refresh the course's tools
-python core/study.py scaffold render --dest <course>            # re-render its skills and instructions
-python core/study.py scaffold set-language --dest <course> --language <tag> --dry-run   # then without --dry-run
-python core/study.py scaffold set-kit --dest <course> --kit <the kit>                   # the kit moved
+uv run --script core/study.py scaffold upgrade-tools --dest <course>     # refresh the course's tools
+uv run --script core/study.py scaffold render --dest <course>            # re-render its skills and instructions
+uv run --script core/study.py scaffold set-language --dest <course> --language <tag> --dry-run   # then without --dry-run
+uv run --script core/study.py scaffold set-kit --dest <course> --kit <the kit>                   # the kit moved
 ```
 
 `set-language` needs `--locale FILE` with the translation for any language but English. A
-course records where the kit is (`kit_root` in its `course.yaml`); `python tools/study.py doctor`
+course records where the kit is (`kit_root` in its `course.yaml`); `uv run --script tools/study.py doctor`
 inside the course says whether it is still there.
 
 ### Repository layout
@@ -238,13 +242,13 @@ docs/                 design.md, principles.md, multilingual.md, evals.md, pendi
 ### Tests and evals
 
 ```
-python -m pytest                                          # always: free, about a minute
-python evals/behavior/run.py --dry-run                    # cases valid, fixtures build; no model
-python evals/behavior/run.py --tag smoke --model sonnet   # on demand: calls the model (about $0.40)
-python evals/behavior/run.py --max-cost-usd 3             # all behaviour cases
+uv run --extra dev --extra pdf --extra audio -m pytest    # always: free, about a minute
+uv run --script evals/behavior/run.py --dry-run                    # cases valid, fixtures build; no model
+uv run --script evals/behavior/run.py --tag smoke --model sonnet   # on demand: calls the model (about $0.40)
+uv run --script evals/behavior/run.py --max-cost-usd 3             # all behaviour cases
 claude plugin eval . --threshold 0.8 --no-publish         # generator skill, with Claude Code's eval runner
-python evals/e2e/run.py --dry-run --stage all            # end-to-end test: inputs valid, fixtures built; no model
-python evals/e2e/run.py --stage all                      # on demand: unattended generation + simulated learners (up to $12)
+uv run --script evals/e2e/run.py --dry-run --stage all            # end-to-end test: inputs valid, fixtures built; no model
+uv run --script evals/e2e/run.py --stage all                      # on demand: unattended generation + simulated learners (up to $12)
 ```
 
 The deterministic tests cover the scripts, the generated course tree and the design principles

@@ -26,13 +26,17 @@ is downloaded, how natural it sounds), not by package names.
 
 ## Installing (only with the learner's approval, never during a study session)
 
-- Online synthesis and the quality check are the `speech` extra:
-  `python tools/study.py setup --extras speech` (installs `edge-tts` and `faster-whisper` into the
-  shared environment).
-- An offline voice: install `piper-tts` into the same shared environment
-  (`<shared environment's python> -m pip install piper-tts`, about 115 MB with its runtime) and
-  download one voice model from the engine's published voice list: in
-  `~/.coursechef/models/piper/`, run `<shared environment's python> -m piper.download_voices <voice>`
+- Online synthesis needs `edge-tts`, which the copied `scripts/tts_build.py` already declares in
+  its PEP 723 header: uv fetches it on the first run, nothing is installed into the course. Add
+  `speech` to `requires:` in `course.yaml` as well, so the course's own tools declare it too
+  (`scaffold upgrade-tools --dest .` rewrites the header of `tools/study.py`).
+- The quality check (`faster-whisper`, speech recognition, about 300 MB with its runtime) is not
+  in that header, because it is a download worth asking about: with the learner's approval, run
+  `uv run --with faster-whisper --script scripts/tts_build.py ...` (the script says exactly this
+  when the package is missing).
+- An offline voice: `uv run --with piper-tts --script scripts/tts_build.py ...` (about 115 MB
+  with its runtime), and download one voice model from the engine's published voice list: in
+  `~/.coursechef/models/piper/`, run `uv run --with piper-tts -m piper.download_voices <voice>`
   (it writes `<voice>.onnx`, about 63 MB, and `<voice>.onnx.json`). It is not a kit extra: it is
   an option a course chooses.
 - Models live outside the course (`~/.coursechef/models/`, or the folder in the environment
@@ -42,7 +46,7 @@ is downloaded, how natural it sounds), not by package names.
 
 ## Voices
 
-- List the voices of the target language: `python scripts/tts_build.py --list-voices`.
+- List the voices of the target language: `uv run --script scripts/tts_build.py --list-voices`.
 - Choose 3–6 with the learner (or by listening to a sample sentence each) and write them in
   `module_config.languages.audio.voices`. Prefer voices of the variety being learned.
 - A voice that keeps failing the quality check for one sound is dropped from that course's list.
@@ -68,6 +72,6 @@ unchecked (the manifest says `qc: false`) and the tutor listens for defects duri
 - Audio: `<course>/media/tts/<unit>/<name>/NN.mp3` (online voices give MP3, offline ones WAV;
   the browser player plays both, no conversion needed).
 - `manifest.json` beside it: engine, which voice read each item, every try and its check.
-- Build: `python scripts/tts_build.py --items ITEMS.json --out media/tts/05/scene --unit 05`,
+- Build: `uv run --script scripts/tts_build.py --items ITEMS.json --out media/tts/05/scene --unit 05`,
   where `ITEMS.json` is `[{"text": ..., "character": ...}]`; play it with
-  `python tools/study.py media play --list <playlist>` or one file at a time.
+  `uv run --script tools/study.py media play --list <playlist>` or one file at a time.

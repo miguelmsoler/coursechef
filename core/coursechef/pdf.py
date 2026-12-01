@@ -16,7 +16,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from .deps import setup_command
+from . import deps
 from .io import StudyError
 
 MAX_WIDTH = 1500
@@ -38,9 +38,16 @@ def _pdfium():
         return None
 
 
+def _no_pdf(what: str) -> StudyError:
+    """The packages are decided by the header of the `study.py` that is running, so there is
+    nothing to install: either the command was not run through uv, or this course never declared
+    the `pdf` extra and its header does not carry those packages."""
+    return StudyError(f"{what}: {deps.extra_fix('pdf')}", 1)
+
+
 def _need(*mods):
     if not any(mods):
-        raise StudyError(f"PDF support is not installed. Run: {setup_command(['pdf'])}", 1)
+        raise _no_pdf("no PDF support")
 
 
 def _sample(total: int, n: int) -> list[int]:
@@ -197,4 +204,4 @@ def render_pages(path: str | Path, first: int, last: int, out_dir: str | Path, d
         subprocess.run([tool, "-jpeg", "-r", str(dpi), "-f", str(first), "-l", str(last), str(path), str(prefix)],
                        check=True, capture_output=True)
         return sorted(out_dir.glob("p-*.jpg")) + sorted(out_dir.glob("p*.jpg"))
-    raise StudyError(f"no way to render PDF pages. Run: {setup_command(['pdf'])}", 1)
+    raise _no_pdf("no way to render PDF pages")

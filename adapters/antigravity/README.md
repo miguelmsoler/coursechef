@@ -6,7 +6,7 @@ core stays ready for it.
 What carries over unchanged, because it is assistant-neutral:
 
 - the whole data model and the tools (`course.yaml`, the index, the event log, the state,
-  `python tools/study.py ...`);
+  `uv run --script tools/study.py ...`);
 - the method guide and the module fragments (plain Markdown with placeholders);
 - incidents and the maintenance history, which are files, not messages between sessions.
 
@@ -20,7 +20,7 @@ What the adapter has to provide (`adapter.py` with `CONFIG_DEFAULTS` and `render
    bodies of the Claude skill templates are mostly neutral procedure text and can be shared;
    the frontmatter and the way a role is triggered are what differ.
 3. **Where maintenance files live** (`CONFIG_DEFAULTS["maintenance"]["dir"]`).
-4. **Tool permissions**: the roles need to run `python tools/study.py`, read files and write
+4. **Tool permissions**: the roles need to run `uv run --script tools/study.py`, read files and write
    files in a scratch folder.
 
 Open points to verify against the assistant's documentation when this is implemented: how

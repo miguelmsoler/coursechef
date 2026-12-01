@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
+# /// script
+# requires-python = "==3.12.*"
+# dependencies = ["pillow", "pypdf", "pypdfium2", "pyyaml"]
+# ///
 """End-to-end test of the kit (docs/e2e.md): unattended generation and simulated learners.
 
-    python evals/e2e/run.py --list
-    python evals/e2e/run.py --dry-run                      # validate, build fixtures, expectations; no model
-    python evals/e2e/run.py --stage 2 --scenario s1-full-session
-    python evals/e2e/run.py --stage 1                      # generate a course from the OpenStax example
-    python evals/e2e/run.py --stage all --max-cost-usd 12
+    uv run --script evals/e2e/run.py --list
+    uv run --script evals/e2e/run.py --dry-run                      # validate, build fixtures, expectations; no model
+    uv run --script evals/e2e/run.py --stage 2 --scenario s1-full-session
+    uv run --script evals/e2e/run.py --stage 1                      # generate a course from the OpenStax example
+    uv run --script evals/e2e/run.py --stage all --max-cost-usd 12
 
 Running it is the deliberate act of the person who launches it: the driver types the answers
 and the approval of `examples/statistics-openstax/e2e/answers.yaml` as user turns. These runs

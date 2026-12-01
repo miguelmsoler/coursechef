@@ -60,11 +60,15 @@ teaching, feedback, explanations, choosing a hint.
 - Structured input goes in a UTF-8 file passed with `--from FILE`. Write that file with the
   Write tool inside the `scratch_dir` that `{{tool}} brief` reports (it is outside this folder).
   Do not put JSON in a command-line argument or a shell here-document.
-- `{{tool}}` runs with `python`. If `python` does not run Python 3 on this machine (it is
-  missing, or only a placeholder that prints "Python was not found"), use the first that does,
-  for the whole session: `python3`, `py -3`, or the kit's shared environment,
-  `~/.coursechef/venv/Scripts/python.exe` (Windows) or `~/.coursechef/venv/bin/python`. Using
-  another interpreter is not a repair; never install anything from a study session.
+- `{{tool}}` runs through uv, the only program this course needs on the machine: it brings the
+  Python and the packages the tools need by itself, per run. If `uv` is not found on the PATH
+  (a session started before it was installed does not see it), use the full path it is at, for
+  the whole session; an install leaves it in one of these: {{uv_places}}. Running the tools with
+  a plain `python` is not a repair, and neither is installing anything from a study session.
+- If `{{tool}} brief` lists anything under `guards_off`, a deterministic guard of this course
+  could not run on some earlier call (uv was not found when a hook needed it), so the rule it
+  enforces was not enforced then. Tell the learner in one line, keep studying, and file an
+  incident (below): the maintenance session fixes it, and `{{tool}} doctor` reports it too.
 - Do not cut a command's output with `Select-Object -First` or `head` and then trust the exit
   code. Run the command whole.
 - If a command fails with code 3 (validation) or a case is not covered by any command, do not
@@ -75,7 +79,7 @@ teaching, feedback, explanations, choosing a hint.
 
 1. Run `{{tool}} brief`. It returns the real date and weekday, the position, the open plan and
    its next step, due cards, criteria, special-lesson triggers, recent journal lines, sync
-   conflict copies and open incidents.
+   conflict copies, open incidents and any guard of this course that could not run.
 2. If there is an open plan, it rules: the next step is the one `brief` names. If not, and
    there is a stored next session, today's plan starts from it (skill `{{id}}-session`).
 

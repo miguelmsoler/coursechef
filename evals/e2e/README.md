@@ -3,17 +3,18 @@
 The design and its reasons are in [`docs/e2e.md`](../../docs/e2e.md). This folder runs it.
 
 ```
-python evals/e2e/run.py --list                                  # scenarios and what each one guards
-python evals/e2e/run.py --dry-run --stage all                   # validate inputs, build fixtures, compute expectations; no model
-python evals/e2e/run.py --stage 2 --scenario s1-full-session    # one scenario (about $1-2)
-python evals/e2e/run.py --stage 2                               # every scenario, $12 ceiling
-python evals/e2e/run.py --stage 1                               # generate a course from the OpenStax example ($4 ceiling)
-python evals/e2e/run.py --stage 1 --chain                       # ... then a short session on the generated course
-python -m pytest tests/test_e2e_harness.py                      # the machinery, with a scripted fake tutor; free
+uv run --script evals/e2e/run.py --list                                # scenarios and what each one guards
+uv run --script evals/e2e/run.py --dry-run --stage all                 # validate inputs, build fixtures, compute expectations; no model
+uv run --script evals/e2e/run.py --stage 2 --scenario s1-full-session  # one scenario (about $1-2)
+uv run --script evals/e2e/run.py --stage 2                             # every scenario, $12 ceiling
+uv run --script evals/e2e/run.py --stage 1                             # generate a course from the OpenStax example ($4 ceiling)
+uv run --script evals/e2e/run.py --stage 1 --chain                     # ... then a short session on the generated course
+uv run --extra dev -m pytest tests/test_e2e_harness.py                 # the machinery, with a scripted fake tutor; free
 ```
 
-These runs call the model on your account; `python -m pytest` never does. Exit codes: 0 all
-passed, 1 a failure or invalid input, 2 stopped by a cost ceiling (partial results are kept).
+These runs call the model on your account; `uv run --extra dev -m pytest` never does. Exit
+codes: 0 all passed, 1 a failure or invalid input, 2 stopped by a cost ceiling (partial
+results are kept).
 
 ## What runs
 
@@ -64,5 +65,5 @@ scenario one more attempt; both attempts are recorded.
    expected_tag: <tag>}`, `"*": correct`.
 4. Script the sessions (`say`, `expect_step`, `answer_exercises`, `answer_cards`,
    `open_answer`, `driver_check`) and the checks.
-5. `python -m pytest tests/test_e2e_harness.py`, then
-   `python evals/e2e/run.py --stage 2 --scenario <name> --dry-run`, then one paid run.
+5. `uv run --extra dev -m pytest tests/test_e2e_harness.py`, then
+   `uv run --script evals/e2e/run.py --stage 2 --scenario <name> --dry-run`, then one paid run.

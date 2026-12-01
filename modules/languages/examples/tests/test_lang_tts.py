@@ -124,4 +124,28 @@ def test_examples_import_without_any_speech_package():
             "    print('missing:', e)\n")
     done = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True, timeout=120)
     assert done.returncode == 0, done.stderr
-    assert "missing: edge-tts is not installed" in done.stdout
+    # edge-tts is in this script's own header, so under uv it can never be missing: reaching the
+    # message means the script was run with a bare python, and the fix is to run it through uv
+    assert "missing: edge-tts is declared in this script's header but is not importable" in done.stdout
+    assert "uv run --script scripts/tts_build.py" in done.stdout and "--with" not in done.stdout
+
+
+def test_missing_package_advice_depends_on_the_header():
+    """`uv run --with X` only makes sense for a package the header does not declare (faster-whisper,
+    piper-tts); for one it does declare the cause is not running through uv, and `--with` would be
+    advice that cannot be the fix. An earlier version gave `--with edge-tts` for the declared package
+    and this file protected it."""
+    code = ("import sys\n"
+            "for name in ('edge_tts', 'faster_whisper', 'piper'):\n"
+            "    sys.modules[name] = None\n"
+            f"sys.path.insert(0, {str(SCRIPTS)!r})\n"
+            "import tts_build\n"
+            "for module in ('faster_whisper', 'piper'):\n"
+            "    try:\n"
+            "        tts_build._need(module)\n"
+            "    except tts_build.MissingPackage as e:\n"
+            "        print('missing:', e)\n")
+    done = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True, timeout=120)
+    assert done.returncode == 0, done.stderr
+    assert "uv run --with faster-whisper --script scripts/tts_build.py" in done.stdout
+    assert "uv run --with piper-tts --script scripts/tts_build.py" in done.stdout

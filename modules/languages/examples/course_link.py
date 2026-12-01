@@ -5,6 +5,9 @@ Copied into <course>/scripts/ together with any script that reads the course or 
 `tools/coursechef` package (the same lock, validation and atomic write as `tools/study.py`).
 
 Layout assumed: <course>/scripts/<this file>, <course>/tools/coursechef/, <course>/course.yaml.
+Each script that imports this one is run with `uv run --script scripts/<name>.py`, like the
+course's own tools: its PEP 723 header declares the Python and the packages it needs, and uv
+resolves them per run. This file is imported, never run, so it carries no header.
 """
 from __future__ import annotations
 
@@ -27,19 +30,6 @@ def course_root(given: str | None = None) -> Path:
         if (folder / "course.yaml").exists():
             return folder
     raise SystemExit("no course.yaml found: run inside the course or pass --course DIR")
-
-
-def use_shared_environment(script: str) -> None:
-    """Run this script again inside the course's shared environment (where `study.py setup`
-    installed the extras: PyYAML, speech packages), as `tools/study.py` does. No-op when that
-    environment does not exist, when already inside it, or with COURSECHEF_NO_REEXEC set."""
-    folder = Path(script).resolve().parent.parent / "tools"
-    if not (folder / "coursechef").is_dir():
-        return
-    if str(folder) not in sys.path:
-        sys.path.insert(0, str(folder))
-    from coursechef import deps     # standard library only: safe before the re-exec
-    deps.reexec_in_venv(str(Path(script).resolve()), sys.argv[1:])
 
 
 def tools(root: Path):

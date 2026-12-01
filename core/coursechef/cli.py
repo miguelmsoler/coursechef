@@ -1,4 +1,4 @@
-"""Command line for everything deterministic in a course: `python tools/study.py <command>`.
+"""Command line for everything deterministic in a course: `uv run --script tools/study.py <command>`.
 
 Skills call these commands for every state change, log entry, statistic,
 schedule, lookup and query. Structured input always arrives through a UTF-8
@@ -119,25 +119,16 @@ def cmd_doctor(a, course):
         except StudyError:
             extras = []
     report = deps.doctor([e for e in extras if e])
-    try:   # inside a course: also whether the kit it records is still there (maintenance needs it)
+    try:   # inside a course: also its guards (a silent one is a bug) and the kit it records
         target = find_course(a.course)
+    except StudyError:
+        target = None
+    if target is not None:
+        deps.with_guards(report, deps.guard_report(target.root))
         from . import scaffold
         report["kit"] = scaffold.kit_report(target.config, target.root)
-    except StudyError:
-        pass
     out(report, a.json, deps.format_doctor)
     return 0 if report["ok"] else 1
-
-
-def cmd_setup(a, course):
-    extras = [e for e in (a.extras or "").split(",") if e]
-    if not extras:
-        try:
-            extras = list(find_course(a.course).config.get("requires") or [])
-        except StudyError:
-            extras = []
-    result = deps.setup(extras, upgrade=a.upgrade)
-    out(result, a.json, lambda o: f"Environment ready at {o['venv']} ({', '.join(o['installed'])}).")
 
 
 def cmd_state(a, course):
@@ -734,11 +725,8 @@ def build_parser() -> argparse.ArgumentParser:
     add("now", "real local date, time and weekday (never compute the weekday by hand)")
     add("brief", "everything a session needs to start, read-only, as JSON")
     add("check", "validate course.yaml, the index, the state, the event log and sync conflicts")
-    x = add("doctor", "what is installed, what is missing and the one command that fixes it")
+    x = add("doctor", "whether uv, the pinned Python and this script's declared packages are there")
     x.add_argument("--extras", help="comma-separated extras (default: the course's `requires`)")
-    x = add("setup", "create the shared environment and install the needed extras")
-    x.add_argument("--extras")
-    x.add_argument("--upgrade", action="store_true")
 
     g = group("state", "the learner's position (state.yaml)")
     x = add("init", "create state.yaml", g)

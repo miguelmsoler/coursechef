@@ -23,7 +23,7 @@ Conventions of the skill templates:
   says what the skill does **and when to use it**, and embeds `{{triggers}}`: the phrases the
   learner says: the course's `locale.yaml` phrases (learning language) followed by the English
   ones, so routing works either way.
-- Every skill states the learner's language and calls `{{tool}}` (`python tools/study.py`) for
+- Every skill states the learner's language and calls `{{tool}}` (`uv run --script tools/study.py`) for
   all state, logging, scoring and lookups. Tests fail on text-edit instructions and on any
   mention of a command that does not exist.
 - Module text enters through slots: `{{>session}}`, `{{>grader}}`, `{{>tutor}}`,

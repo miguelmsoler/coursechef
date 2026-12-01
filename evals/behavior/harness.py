@@ -130,7 +130,6 @@ def build_fixture(case: dict, dest: Path) -> Course:
     """A fresh mini course with unit 01 extracted, then the case's setup commands."""
     fixture = case.get("fixture") or {}
     os.environ["STUDY_NOW"] = fixture.get("now", "2026-03-02 10:00")
-    os.environ["COURSECHEF_NO_REEXEC"] = "1"
     proposal = EXAMPLE / "proposal"
     work = dest.parent / (dest.name + "-work")
     work.mkdir(parents=True, exist_ok=True)

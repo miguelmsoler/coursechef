@@ -22,6 +22,7 @@ sys.path.insert(0, str(HERE))
 import harness  # noqa: E402
 import learner  # noqa: E402
 from harness import cli, events_mod, state_mod  # noqa: E402
+from coursechef import deps  # noqa: E402
 
 KIT = harness.KIT
 DATA_CLASS = {"expected_events", "expected_stats", "cards_match", "steps_in_order", "key_hidden_until_answer",
@@ -340,8 +341,12 @@ def builtin_stage2(ctx: dict, language: str) -> list[dict]:
 
 # =========================================================================== stage 1
 
-ALLOWED_TOP = {"course.yaml", "guide.md", "locale.yaml", "requirements.txt", "sources", "keys", "progress", "tools",
-               ".claude", "CLAUDE.md", "_proposal"}
+# `deps.GUARD_LOG` is read from the core, never spelled out here: a generation on a machine with
+# a cold uv cache can leave that record in the course root, and an unexpected top-level entry
+# would fail this allowlist (and `doctor`, which exits 1 on any line in it) in a paid run for a
+# reason that has nothing to do with the generated course.
+ALLOWED_TOP = {"course.yaml", "guide.md", "locale.yaml", "sources", "keys", "progress", "tools",
+               ".claude", "CLAUDE.md", "_proposal", deps.GUARD_LOG}
 
 
 def sha_tree(root: Path, skip: tuple[str, ...] = ()) -> dict[str, str]:

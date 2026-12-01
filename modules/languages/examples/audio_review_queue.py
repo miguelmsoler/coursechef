@@ -1,3 +1,7 @@
+# /// script
+# requires-python = "==3.12.*"
+# dependencies = ["pyyaml"]
+# ///
 """The audio review queue: after closing a unit, listen again to earlier units on set days.
 
 Copied into a language course's scripts/ (recipe/70-audio-review.md), with course_link.py. The
@@ -11,10 +15,10 @@ the offsets come from course.yaml (module_config.languages.audio.review_offsets)
 - a unit without audio is reviewed by reading it aloud (`kind: read_aloud`);
 - `suspended: true` (a consolidation period) makes nothing due; the dates stay as they are.
 
-    python scripts/audio_review_queue.py schedule --unit 05          # after `unit close` of 05
-    python scripts/audio_review_queue.py due                         # today's review, if any
-    python scripts/audio_review_queue.py done --unit 03
-    python scripts/audio_review_queue.py suspend | resume
+    uv run --script scripts/audio_review_queue.py schedule --unit 05          # after `unit close` of 05
+    uv run --script scripts/audio_review_queue.py due                         # today's review, if any
+    uv run --script scripts/audio_review_queue.py done --unit 03
+    uv run --script scripts/audio_review_queue.py suspend | resume
 """
 from __future__ import annotations
 
@@ -119,6 +123,4 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parent))
-    import course_link
-    course_link.use_shared_environment(__file__)
     sys.exit(main())

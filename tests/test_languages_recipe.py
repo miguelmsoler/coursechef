@@ -15,6 +15,38 @@ NEEDLES = ("phonetics", "dictation_build", "audio_review_queue", "pair_queue", "
            "input_substitutions")
 
 
+# A PEP 723 header is static text, so the speech scripts' headers cannot be derived from
+# deps.EXTRAS["speech"] when they run; this test is what ties them together. Every package of the
+# speech group is either declared by those headers (the synthesis engine they run by default) or
+# listed here with the reason it is not. A package added to the group fails the next test until
+# someone decides which of the two it is.
+SPEECH_IN_HEADERS = {"edge-tts"}
+SPEECH_NOT_IN_HEADERS = {"faster-whisper": "optional recogniser, large; tts_build.py asks for it with `uv run --with` "
+                                           "and the learner's approval (recipe/20-tts.md)"}
+
+
+def test_speech_script_headers_follow_the_speech_group():
+    """The speech group in deps.EXTRAS, the headers of tts_build.py and dictation_build.py and the
+    list above were three hand-kept copies of one set; adding a package to the group updated none of
+    them and nothing said so. Headers cannot be derived at run time, so this fails instead, naming the
+    package and the two places to decide."""
+    group = {pip for _, pip, _ in deps.EXTRAS["speech"]}
+    undecided = group - SPEECH_IN_HEADERS - set(SPEECH_NOT_IN_HEADERS)
+    assert not undecided, (f"{sorted(undecided)} joined the speech group in deps.EXTRAS but no script header says "
+                           f"whether it belongs: add it to the `dependencies` of modules/languages/examples/"
+                           f"tts_build.py and dictation_build.py and to SPEECH_IN_HEADERS here, or to "
+                           f"SPEECH_NOT_IN_HEADERS with the reason")
+    stale = (SPEECH_IN_HEADERS | set(SPEECH_NOT_IN_HEADERS)) - group
+    assert not stale, f"{sorted(stale)} left the speech group in deps.EXTRAS: remove it from the headers and from this test"
+    assert not SPEECH_IN_HEADERS & set(SPEECH_NOT_IN_HEADERS)
+    for name in ("tts_build.py", "dictation_build.py"):
+        declared = set(deps.header_packages((MODULE / "examples" / name).read_text(encoding="utf-8")))
+        assert declared & group == SPEECH_IN_HEADERS, (
+            f"{name} declares {sorted(declared & group)} from the speech group, this test says "
+            f"{sorted(SPEECH_IN_HEADERS)}")
+        assert declared - group == set(deps.packages([])), f"{name} declares something besides the speech group and core"
+
+
 def course_text(root):
     return {p.relative_to(root).as_posix(): p.read_text(encoding="utf-8")
             for p in root.rglob("*") if p.is_file() and p.suffix in (".md", ".yaml", ".txt", ".json")
@@ -103,14 +135,27 @@ def test_speech_packages_the_recipe_uses_are_declared_or_documented():
 
 def test_copied_scripts_run_in_a_course_with_python_isolated(tmp_path, clock):
     """Once copied to <course>/scripts/, a script finds the course's tools and its own siblings
-    under `python -I`, and goes through the shared-environment hook (a no-op when there is none)."""
+    under `python -I`. Each one is run the way the course's own tools are, `uv run --script
+    scripts/<name>.py`, so it carries its own PEP 723 header and needs no environment to exist."""
     import os
     import shutil
     import subprocess
+    from coursechef import deps
     dest = language_course(tmp_path)
     shutil.copytree(MODULE / "examples", dest / "scripts", ignore=shutil.ignore_patterns("__pycache__"))
-    env = {k: v for k, v in os.environ.items() if k != "COURSECHEF_NO_REEXEC"}
-    env.update(COURSECHEF_VENV=str(tmp_path / "no-venv"), STUDY_NOW="2026-03-02 10:00")
+    core = deps.packages([])                                        # what every script that reads YAML declares
+    runnable = {"pair_queue.py": core, "audio_review_queue.py": core, "phonetics_validate.py": core, "wer.py": [],
+                "tts_build.py": sorted({*core, *SPEECH_IN_HEADERS}),
+                "dictation_build.py": sorted({*core, *SPEECH_IN_HEADERS})}
+    for name, packages in runnable.items():
+        text = (dest / "scripts" / name).read_text(encoding="utf-8")
+        assert sorted(deps.header_packages(text)) == packages, name
+        assert f'requires-python = "{deps.REQUIRES_PYTHON}"' in text, name
+    # course_link.py is imported by the others, never run: no header, and no environment hook
+    link = (dest / "scripts" / "course_link.py").read_text(encoding="utf-8")
+    assert deps.read_header(link) is None and "shared environment" not in link
+
+    env = dict(os.environ, STUDY_NOW="2026-03-02 10:00")
     for args in (["pair_queue.py", "show"], ["audio_review_queue.py", "due"]):
         done = subprocess.run([sys.executable, "-I", str(dest / "scripts" / args[0]), *args[1:]], cwd=str(tmp_path),
                               capture_output=True, text=True, env=env, timeout=120)
@@ -118,3 +163,41 @@ def test_copied_scripts_run_in_a_course_with_python_isolated(tmp_path, clock):
     done = subprocess.run([sys.executable, "-I", "-m", "pytest", "-q", "-p", "no:cacheprovider", "scripts/tests"],
                           cwd=str(dest), capture_output=True, text=True, timeout=600)
     assert done.returncode == 0, done.stdout[-2000:]                 # the copied tests pass inside the course
+
+
+def test_doctor_tells_a_broken_uv_from_a_missing_one(monkeypatch, tmp_path):
+    """With uv present but failing, "install uv" is useless advice: the report must name the binary
+    that was found and what it said, and differ from the report for no uv at all."""
+    broken = tmp_path / "uv"
+    broken.write_text("#!/bin/sh\necho 'dyld: library not loaded' >&2\nexit 3\n", encoding="utf-8")
+    broken.chmod(0o755)
+    monkeypatch.setattr(deps, "find_uv", lambda: str(broken))
+    report = deps.doctor([])
+    assert report["ok"] is False and report["uv"]["found"] is True and report["uv"]["version"] is None
+    assert "code 3" in report["uv"]["error"] and "dyld: library not loaded" in report["uv"]["error"]
+    assert str(broken) in report["fix"] and "dyld: library not loaded" in report["fix"]
+    assert not report["fix"].startswith("install uv")
+    shown = deps.format_doctor(report)
+    assert f"FOUND at {broken}" in shown and "CANNOT RUN" in shown and "NOT FOUND" not in shown
+
+
+def test_upgrade_tools_still_refreshes_when_course_yaml_is_unreadable(tmp_path):
+    """upgrade-tools is the repair path (deps.packages_fix sends people to it), so a course.yaml with
+    invalid YAML must not stop it: the tools are refreshed keeping the header they had, and the
+    result says what it could not read."""
+    import shutil
+    from coursechef.io import StudyError
+    dest = tmp_path / "c"
+    (dest / "tools").mkdir(parents=True)
+    (dest / "tools" / "study.py").write_text(
+        deps.set_header("print('old')\n", ["pdf"]), encoding="utf-8")
+    (dest / "course.yaml").write_text("course: {id: 'x\n  broken: [", encoding="utf-8")
+    result = scaffold.upgrade_tools(dest)
+    assert "course.yaml could not be read" in result["warning"] and "pypdf" in result["warning"]
+    text = (dest / "tools" / "study.py").read_text(encoding="utf-8")
+    assert "print('old')" not in text and deps.header_packages(text) == deps.packages(["pdf"])
+    assert result["declares"] == deps.packages(["pdf"]) and (dest / "tools" / "coursechef").is_dir()
+    # with no study.py to read either, it falls back to the core packages
+    shutil.rmtree(dest / "tools")
+    result = scaffold.upgrade_tools(dest)
+    assert result["declares"] == deps.packages([]) and "only the core packages" in result["warning"]

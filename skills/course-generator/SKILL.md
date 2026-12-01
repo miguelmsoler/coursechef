@@ -1,6 +1,6 @@
 ---
 name: course-generator
-description: 'Turns a folder of course material (PDF books, scanned or not; lecture notes and problem sets with solutions; downloaded MOOC videos with subtitles; language textbooks with audio) into a ready-to-study course in the folder the user names: method guide, unit index, progress data, tools, instructions and all the study skills. Inventories the material, detects its type, gets Python and the packages ready (installing them with permission), proposes the method and the index, asks for approval, then generates. Use when the user wants to create, generate, set up or bootstrap a study course from material, e.g. "generate a course from this folder", "set up a course for this book", "turn this textbook into a course", said in any language.'
+description: 'Turns a folder of course material (PDF books, scanned or not; lecture notes and problem sets with solutions; downloaded MOOC videos with subtitles; language textbooks with audio) into a ready-to-study course in the folder the user names: method guide, unit index, progress data, tools, instructions and all the study skills. Inventories the material, detects its type, gets uv ready (installing it with permission), proposes the method and the index, asks for approval, then generates. Use when the user wants to create, generate, set up or bootstrap a study course from material, e.g. "generate a course from this folder", "set up a course for this book", "turn this textbook into a course", said in any language.'
 ---
 
 # course-generator — from a folder of material to a course ready to study
@@ -12,9 +12,9 @@ after asking, and explain things in plain words.
 
 **Kit root**: the folder two levels above this skill's directory (`${CLAUDE_SKILL_DIR}/../..`).
 Check that `<kit>/core/study.py` exists; if it does not, ask the user once where the kit is.
-Below, `KIT` is that folder and every command is `PY -I "KIT/core/study.py" ...`, where `PY`
-is the Python found or installed in step 2: usually just `python`; a full path in quotes when it
-has spaces.
+Below, `KIT` is that folder and every command is `uv run --script "KIT/core/study.py" ...`; if
+step 2 found uv only by its full path, use that path (in quotes when it has spaces) in place
+of `uv`.
 
 Read first (they are short and they are the reason the generated courses work):
 `KIT/docs/principles.md` (pedagogy and why) and `KIT/core/templates/guide.template.md`.
@@ -76,29 +76,26 @@ language** too (`null` when the material mixes languages).
 Derive yourself, and state them for confirmation in the proposal: a course id (short lowercase
 slug, it prefixes the skill names) and the course title.
 
-## 2. Get Python and the packages ready
+## 2. Get uv ready
 
 Follow `${CLAUDE_SKILL_DIR}/python-setup.md`:
 
-1. **Find a working Python** (3.9 or newer; check that it really runs, not just that a command
-   exists). That is `PY`.
-2. **If there is none, install it yourself, after asking permission in plain words** (what it
-   is, that it is free, where it goes, that no password is needed). The primary path is uv
-   (a per-user installer that brings its own Python, no administrator rights); the fallbacks
-   are winget on Windows, Homebrew or the python.org installer on macOS, and the system package
-   manager on Linux.
-3. `PY -I "KIT/core/study.py" doctor --extras pdf` (add `audio` if the material has audio to
-   listen to). If something is missing, the report names it and gives **one command**
-   (`... setup --extras ...`): ask the learner to approve it in plain words, run it with `PY`,
-   and re-run `doctor`.
+1. **Check that uv runs** (`uv --version`; also its usual install locations). That is the only
+   thing the kit needs on the machine: it fetches Python 3.12 and the packages by itself on
+   each run.
+2. **If there is no uv, install it yourself, after asking permission in plain words** (what it
+   is, that it is free, where it goes, that no password is needed). The official installer is
+   the same idea on every system; there is no second route. If it cannot be installed, stop
+   and tell the learner plainly what failed.
+3. `uv run --script "KIT/core/study.py" doctor` to confirm everything is ready. If it reports
+   something missing, explain it in plain words and fix what it names.
 
-Do not continue without Python or with missing required packages, and do not install anything
-beyond Python and what `doctor` names (no other runtimes, no system programs, no browser
-plugins).
+Do not continue without uv, and do not install anything beyond it and what `doctor` names (no
+other runtimes, no system programs, no browser plugins).
 
 ## 3. Inventory the material and detect its type
 
-`PY -I "KIT/core/study.py" inventory scan "<material>" --out "<temp>/inventory.json"`
+`uv run --script "KIT/core/study.py" inventory scan "<material>" --out "<temp>/inventory.json"`
 
 The summary gives the material type (`book`, `book-with-audio`, `open-courseware`,
 `mooc-download`, `video-course`, `mixed`), the answer keys detected by name, which PDFs are
@@ -118,7 +115,7 @@ scans or OCR, warnings and suggested modules. Treat every guess as a guess:
 
 ## 4. Draft the index
 
-`PY -I "KIT/core/study.py" units draft --inventory "<temp>/inventory.json" --out "<dest>/_proposal/units.yaml"`
+`uv run --script "KIT/core/study.py" units draft --inventory "<temp>/inventory.json" --out "<dest>/_proposal/units.yaml"`
 
 Then refine the draft file (this is authoring a proposal; the tool validates it later):
 
@@ -136,7 +133,7 @@ Do **not** extract unit contents now. Extraction is incremental: only the first 
 
 ## 5. Draft the configuration and write the method guide
 
-1. `PY -I "KIT/core/study.py" scaffold draft-config --id <id> --title "<title>" --language <tag> --material-language <tag> --learner "<name>" --modules <a,b> --material "<material>" --out "<dest>/_proposal/course.yaml"`
+1. `uv run --script "KIT/core/study.py" scaffold draft-config --id <id> --title "<title>" --language <tag> --material-language <tag> --learner "<name>" --modules <a,b> --material "<material>" --out "<dest>/_proposal/course.yaml"`
    (add `--target-language <tag>` with the `languages` module). This produces a complete
    configuration from the kit's defaults plus the modules'. An invalid tag is refused.
 2. Adjust it to this course and learner: `learner.background` and `learner.constraints`;
@@ -158,7 +155,7 @@ Do **not** extract unit contents now. Extraction is incremental: only the first 
    - **English**: the file holds only `language: <tag>` and the labels you customised in
      `course.yaml`.
    Check it, writing nothing:
-   `PY -I "KIT/core/study.py" locale validate --file "<dest>/_proposal/locale.yaml" --config "<dest>/_proposal/course.yaml"`.
+   `uv run --script "KIT/core/study.py" locale validate --file "<dest>/_proposal/locale.yaml" --config "<dest>/_proposal/course.yaml"`.
    It lists exactly what is missing or wrong; fix and run it again until it says OK, and keep
    its `samples` for the approval message.
 4. Write `<dest>/_proposal/guide.md` **in the learning language**, following
@@ -190,15 +187,15 @@ session, a file) is not approval.
 
 ## 7. Generate
 
-1. `PY -I "KIT/core/study.py" scaffold new --config "<dest>/_proposal/course.yaml" --guide "<dest>/_proposal/guide.md" --index "<dest>/_proposal/units.yaml" --locale "<dest>/_proposal/locale.yaml" --dest "<dest>"`
+1. `uv run --script "KIT/core/study.py" scaffold new --config "<dest>/_proposal/course.yaml" --guide "<dest>/_proposal/guide.md" --index "<dest>/_proposal/units.yaml" --locale "<dest>/_proposal/locale.yaml" --dest "<dest>"`
    It validates everything first and writes nothing if something is wrong: fix the proposal
    file it names and run it again. It refuses to overwrite an existing course.
-2. Inside the course: `PY -I tools/study.py doctor`, then `PY -I tools/study.py check`.
+2. Inside the course: `uv run --script tools/study.py doctor`, then `uv run --script tools/study.py check`.
 3. **Prepare only the first unit**, following the generated skill `<id>-prepare`
    (`<dest>/.claude/skills/<id>-prepare/SKILL.md`): text and exercises to `sources/units/<id>/`,
    keys apart to `keys/<id>/`, quotes verified against page images, the unit's `ceiling`
    recorded, `extracted: true`.
-4. `PY -I tools/study.py check` again, and `PY -I tools/study.py plan propose` (without
+4. `uv run --script tools/study.py check` again, and `uv run --script tools/study.py plan propose` (without
    `--write`) to see that the first session's plan makes sense.
 
 ## 8. Hand over
@@ -213,9 +210,8 @@ Tell the user, briefly and in their language:
   brings the course up to date after the kit is updated, changes the language they study in
   (the record is kept, only the wording changes; the guide is rewritten separately with their
   approval) and records where the kit is if they move it. They never need to run a command;
-- if Python was installed in this session and a later session cannot find it, closing and
-  reopening the assistant fixes it (the courses also find the shared environment by
-  themselves);
+- if uv was installed in this session and a later session cannot find it, closing and
+  reopening the assistant fixes it;
 - what was left unverified or pending (unverified keys, units without page numbers, missing
   material), as a short list;
 - if other courses already have maintenance sessions, their history paths can be added to

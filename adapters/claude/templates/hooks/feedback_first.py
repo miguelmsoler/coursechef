@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# /// script
+# requires-python = "==3.12.*"
+# dependencies = []
+# ///
 """Feedback first, then the record (CLAUDE.md, "How to write to the learner"): a project hook.
 
 Observed with the evaluated model: after reading a key it drafts the correction in its thinking,
@@ -16,9 +20,14 @@ asks for the record right after, in the same turn:
   in this turn. This is what makes "end your reply with the correction" safe.
 
 Claude Code passes the event, the call and the transcript path as JSON on stdin. Exit 2 blocks
-(stderr goes to the model); exit 0 lets it through. It fails open: any problem reading the input
+(stderr goes to the model) and every blocking message starts with MARK, which is what tells a
+real block from a failure of the plumbing around it; exit 0 lets the call through. It fails open: any problem reading the input
 or the transcript lets everything through, because a bug here must never stop a study session.
-Standard library only.
+
+Run by `uv run --script` (adapters/claude/adapter.py: hook_command), with the same pinned Python
+as the course's tools and no dependencies: the standard library is all it needs. Measured at
+0.02-0.06 s warm on an Apple-silicon Mac, against a 60 s hook timeout -- a first run on a machine
+spends most of that on uv resolving the header and fetching the pinned Python.
 """
 from __future__ import annotations
 
@@ -32,6 +41,11 @@ RECORDED = re.compile(r"study\.py\"?\s+(?:events\s+add|cards\s+review)\b")
 WRITING_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
 
 MAX_BLOCKS = 3
+# Every message this guard prints on stderr starts with this marker, and nothing else here does.
+# The command that launches the hook (adapters/claude/adapter.py: hook_command) blocks the tool
+# call only on an exit 2 whose stderr carries it, because `uv run` answers 2 for its own usage
+# errors too and a plumbing mistake must never block. Renaming it means changing that command:
+# it reads this line out of this file, and tests/test_feedback_hook.py checks the two agree.
 MARK = "[feedback-first guard]"
 MESSAGE = (MARK + " Blocked: since the learner's last message{quote} you have written 0 characters of reply text "
            "after reading the key, so the learner has received no correction. Thinking is never shown "

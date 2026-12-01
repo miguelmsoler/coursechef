@@ -1,23 +1,30 @@
 #!/usr/bin/env python3
+# /// script
+# requires-python = "==3.12.*"
+# dependencies = ["pillow", "pypdf", "pypdfium2", "pyyaml"]
+# ///
 """Entry point of the study tools.
 
-    python tools/study.py <command> [...]        (inside a generated course)
-    python core/study.py scaffold ...            (inside the kit)
+    uv run --script tools/study.py <command> [...]      (inside a generated course)
+    uv run --script core/study.py scaffold ...          (inside the kit)
 
-Run `python tools/study.py --help` for the command list. Works with `python -I`
-(isolated mode): the package folder is added to the import path explicitly.
-If the shared environment created by `study.py setup` exists, the command is
-re-run inside it, so callers never need to activate anything.
+uv is the only thing that has to be installed: the header above tells it which Python and which
+packages this script needs, and it resolves them per run from its own cache, writing nothing
+into the course folder. Run `uv run --script tools/study.py --help` for the command list.
+
+The header is the single place that decides a run's packages. This one, the kit's, carries the
+`core` and `pdf` extras (generation reads the material's PDFs); the generator writes a course's
+own header from the extras that course declares in `course.yaml` (`requires:`).
+
+Works with `python -I` (isolated mode) too: the package folder is added to the import path
+explicitly, so the tools can also be run by an interpreter that already has the packages.
 """
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from coursechef import deps  # noqa: E402
-
 if __name__ == "__main__":
-    deps.reexec_in_venv(str(Path(__file__).resolve()), sys.argv[1:])
-    from coursechef import cli  # noqa: E402  (after the re-exec: cli needs PyYAML)
-    from coursechef.io import run  # noqa: E402
+    from coursechef import cli
+    from coursechef.io import run
     run(cli.main)

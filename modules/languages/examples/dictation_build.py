@@ -1,3 +1,7 @@
+# /// script
+# requires-python = "==3.12.*"
+# dependencies = ["edge-tts", "pyyaml"]
+# ///
 """Build a dictation from its key: one synthesised, checked audio file per sentence and a playlist.
 
 Copied into a language course's scripts/ (recipe/30-dictation.md), with tts_build.py, wer.py and
@@ -14,8 +18,8 @@ A sentence whose audio turns out defective during the dictation is said again wi
 before the key is shown (`--redo N`): it writes `retry-NN.json`, a one-item playlist; the first
 attempt is logged with `scores: false, reason: media_defect` and the new one as `attempt: 2`.
 
-    python scripts/dictation_build.py --unit 03 [--exercise dictation-20260302]
-    python scripts/dictation_build.py --unit 03 --exercise dictation-20260302 --redo 4
+    uv run --script scripts/dictation_build.py --unit 03 [--exercise dictation-20260302]
+    uv run --script scripts/dictation_build.py --unit 03 --exercise dictation-20260302 --redo 4
 """
 from __future__ import annotations
 
@@ -131,6 +135,4 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parent))
-    import course_link
-    course_link.use_shared_environment(__file__)
     sys.exit(main())

@@ -13,8 +13,8 @@ guard against that.
 ## Layer 1: deterministic tests
 
 ```
-python -m pip install pytest pyyaml pypdf     # once (pypdf only enables the PDF tests)
-python -m pytest
+uv run --extra dev --extra pdf --extra audio -m pytest
+uv run --extra dev -m pytest                  # without the extras: the PDF and audio tests skip
 ```
 
 | File | Guards |
@@ -38,16 +38,32 @@ python -m pytest
 the kit: rename or remove a subcommand and every skill, fragment and document that still
 mentions it fails by name.
 
+### The Linux first-run check
+
+```
+uv run --script evals/linux/run.py
+```
+
+A clean Debian container with no Python and no uv: it installs uv the way the generator would,
+generates the mini course and runs the test suite. It ships what a clone or a zip of the
+repository would carry (the file list comes from git, so nothing local or ignored travels), and
+`.git` is deliberately left out, so the guards in `test_principles.py` that ask git for that
+list skip inside the container and run on the host instead.
+
+**The one place in the repository that needs more than uv**: Docker on the host, and `bash`
+inside the container (the steps use `set -o pipefail`). Both come with the container image or
+the host's Docker install; nothing else in the kit requires either.
+
 ## Layer 2: behavioural evals
 
 ### 2a. Study skills: `evals/behavior/` (scripted learner turns)
 
 ```
-python evals/behavior/run.py --list                      # cases and what each one guards
-python evals/behavior/run.py --dry-run                   # build fixtures, validate cases; no model
-python evals/behavior/run.py --tag smoke --model sonnet  # the three cheapest, most central cases
-python evals/behavior/run.py --case "grader-*" --runs 3  # repeat: behaviour is stochastic
-python evals/behavior/run.py --max-cost-usd 3            # everything, with a cost ceiling
+uv run --script evals/behavior/run.py --list                      # cases and what each one guards
+uv run --script evals/behavior/run.py --dry-run                   # build fixtures, validate cases; no model
+uv run --script evals/behavior/run.py --tag smoke --model sonnet  # the three cheapest, most central cases
+uv run --script evals/behavior/run.py --case "grader-*" --runs 3  # repeat: behaviour is stochastic
+uv run --script evals/behavior/run.py --max-cost-usd 3            # everything, with a cost ceiling
 ```
 
 Each case generates a throw-away course from `examples/mini-course` (learning language `es-AR`
@@ -120,9 +136,9 @@ workspaces, the behaviour cases can move to it; the case format here is delibera
 ### 2c. End to end: `evals/e2e/`
 
 ```
-python evals/e2e/run.py --dry-run --stage all                  # inputs valid, fixtures built, expectations computed; no model
-python evals/e2e/run.py --stage 2 --scenario s1-full-session   # one simulated-learner scenario
-python evals/e2e/run.py --stage 1                              # unattended generation from the OpenStax example
+uv run --script evals/e2e/run.py --dry-run --stage all                  # inputs valid, fixtures built, expectations computed; no model
+uv run --script evals/e2e/run.py --stage 2 --scenario s1-full-session   # one simulated-learner scenario
+uv run --script evals/e2e/run.py --stage 1                              # unattended generation from the OpenStax example
 ```
 
 Stage 1 drives the generator skill as a user would: `examples/statistics-openstax/e2e/answers.yaml`
@@ -188,7 +204,7 @@ the course for another learning language), `locale` (a `--locale` file, path rel
 kit; `tests/fixtures/locales/` has `ja.yaml`, `ar.yaml`, `pt-BR.yaml`) and `config` (a mapping
 merged into the example `course.yaml`, for example to enable a module). Give each check a `why`: it is printed when the check fails.
 
-Then: `python -m pytest tests/test_eval_harness.py` (the case is valid and its fixture builds),
+Then: `uv run --extra dev -m pytest tests/test_eval_harness.py` (the case is valid and its fixture builds),
 run the case once against the **unfixed** skill to see it fail, fix, and run it again
 (`--runs 3` for anything subtle).
 

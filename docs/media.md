@@ -3,7 +3,7 @@
 Every course plays audio and shows PDF pages the same way, with nothing to install: Python
 writes a page, the browser plays it with its own controls, JavaScript drives it. The code is one
 self-contained file, `core/coursechef/media.py` (standard library only; `pypdfium2` optional for
-page images), which a course can also copy and run alone (`python media.py ...`).
+page images), which a course can also copy and run alone (`uv run --script media.py ...`).
 
 ## Commands
 
@@ -24,8 +24,17 @@ browser plays (mp3, wav, ogg/opus, m4a, flac).
 
 ## The player page
 
-- The browser's own `<audio controls>`, plus buttons: pause/play, back 5 s, forward 5 s, replay
-  the item, previous/next (lists), slower/faster and a loop box (practice mode).
+- A player line: play/pause, a slider over **the segment**, the time within the segment
+  (`0:03 / 0:10`) and a volume slider. Then buttons: back 5 s, forward 5 s, replay the item,
+  previous/next (lists), slower/faster and a loop box (practice mode).
+- The browser's own controls are off on purpose. They describe the whole file, so on a segment
+  they show the file's length and a position the learner cannot move inside the segment: for a
+  10 s segment of a 100 s track they read `0:20 / 1:40`. What they gave is put back by hand, so
+  every number on the page is the segment's own: the sliders are native `<input type="range">`
+  (focusable, arrow keys), the space bar plays and pauses, and the tab order is play, position,
+  volume, then the rest.
+- The volume outlives the page, which `media play` reloads for every new segment. It is kept in
+  the browser's own storage, per machine; nothing is written to the course.
 - It never stops silently: the end of an item, the end of the list and a file that cannot be
   played are written on the page.
 - When the browser refuses to start sound by itself, the page says, large and highlighted, to
@@ -67,7 +76,7 @@ recording later (the browser would send the audio to it); it does not record.
 ## Manual tests
 
 The page HTML, playlists, escaping, the server's addresses and byte ranges, the events and the
-viewer selection are covered by `python -m pytest` (`tests/test_media.py`). What needs a real
+viewer selection are covered by `uv run --extra dev -m pytest` (`tests/test_media.py`). What needs a real
 browser, sound card or system is checked by hand on **Windows, macOS and Linux**, in **Chrome
 or Edge, Firefox and Safari** (macOS), each as the default browser, before a release that touches
 `media.py` or `audio.py`. Prepare an MP3 of at least 60 seconds and five short WAV or MP3 files,
@@ -81,7 +90,10 @@ the result of each row.
 | 2 | Resume to the end | `media play "<file>" --start 1:32` | plays from 1:32 to the end of the track, then says it ended |
 | 3 | Autoplay refused | the same in a browser that blocks sound until a click (Safari; Chrome on a first visit) | the page asks, large and highlighted, to press play; the command answers `waiting_for_play`; after pressing play, `media status` says `playing` |
 | 4 | Controls | each button: pause/play, back 5 s, forward 5 s, replay, slower, faster, loop | each works; back and forward never leave the segment; speed changes without changing the pitch |
-| 5 | Never silent | let a segment end; then press the browser's own play | the end is announced on the page; play starts again from the segment's start |
+| 4b | The segment's own bar | row 1, then read the time and drag the slider | it reads `0:00 / 0:10`, not the file's length; the slider spans the segment only; dragging moves within it and does not jump back while dragging (keyboard too: focus it and use the arrows) |
+| 4c | Volume | lower the volume, then run row 1 again | the page reloads and keeps the volume; it also survives the next item of a list |
+| 4d | Keyboard | press the space bar with nothing focused; then tab through the page | it plays and pauses; the tab order is play, position, volume, then the other buttons |
+| 5 | Never silent | let a segment end; then press the page's play button | the end is announced on the page; play starts again from the segment's start |
 | 6 | Numbered list | `media play 1.mp3 2.mp3 3.mp3 4.mp3 5.mp3` | "Item 1 of 5"; each item stops at its end; next/previous move between items; after the last, "End of the list" |
 | 7 | Listen through | the same with `--mode listen` | the items play one after another at normal speed, with no stop between them |
 | 8 | Bare | `media play ... --bare` | no file names or titles anywhere on the page or in its tab title |

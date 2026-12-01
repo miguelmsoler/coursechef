@@ -15,8 +15,8 @@ extracted/             unit 01 already extracted (text, exercises without answer
 Generate the course into a scratch folder (nothing is written inside this repository):
 
 ```
-python core/study.py scaffold new --config examples/mini-course/proposal/course.yaml --guide examples/mini-course/proposal/guide.md --index examples/mini-course/proposal/units.yaml --dest <some empty folder>
+uv run --script core/study.py scaffold new --config examples/mini-course/proposal/course.yaml --guide examples/mini-course/proposal/guide.md --index examples/mini-course/proposal/units.yaml --dest <some empty folder>
 ```
 
-Then, inside the generated folder: `python tools/study.py check`, `python tools/study.py brief`,
-`python tools/study.py plan propose`.
+Then, inside the generated folder: `uv run --script tools/study.py check`,
+`uv run --script tools/study.py brief`, `uv run --script tools/study.py plan propose`.

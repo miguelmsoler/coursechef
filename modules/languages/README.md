@@ -15,5 +15,5 @@ examples/   small Python scripts the generator copies into <course>/scripts/ whe
 schemas/    data/phonetics.yaml and state.modules.languages
 ```
 
-The kit never runs the examples (only their tests, in `python -m pytest`), and a course that is
+The kit never runs the examples (only their tests, in `uv run --with pytest -m pytest`), and a course that is
 not a language course receives none of this.

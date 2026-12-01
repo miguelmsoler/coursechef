@@ -1,17 +1,29 @@
 #!/usr/bin/env python3
+# /// script
+# requires-python = "==3.12.*"
+# dependencies = []
+# ///
 """Media for any course, with nothing to install: audio in the browser, PDF pages, page images.
 
 Self-contained on purpose: this file imports nothing from the rest of the kit and only the
-standard library (pypdfium2 is optional, for page images), so a course can copy this one file.
-Inside the kit it is also reachable as `study.py media play|pdf|page-image|status`.
+standard library, so a course can copy this one file and run it on its own. It carries its own
+PEP 723 header for that: it is a script in its own right, and its header says what it is --
+an empty dependency list, the same pinned Python as every other script here. The one optional
+package (pypdfium2, for page images) is added to a single run with `--with`, so a course that
+never reads a PDF resolves nothing. Inside the kit it is also reachable as
+`study.py media play|pdf|page-image|status`.
 
-    python media.py play FILE [FILE...] [--start 1:32] [--end 95] [--mode practice|listen] [--bare]
-    python media.py play --list LIST.json            # [{file, start, end, label}, ...]
-    python media.py pdf FILE --page N [--viewer '["viewer.exe", "-page", "{page}", "{file}"]']
-    python media.py page-image FILE --page N --out PAGE.png
-    python media.py status
+    uv run --script media.py play FILE [FILE...] [--start 1:32] [--end 95] [--mode practice|listen] [--bare]
+    uv run --script media.py play --list LIST.json            # [{file, start, end, label}, ...]
+    uv run --script media.py pdf FILE --page N [--viewer '["viewer.exe", "-page", "{page}", "{file}"]']
+    uv run --with pypdfium2 --script media.py page-image FILE --page N --out PAGE.png
+    uv run --script media.py status
 
-Audio. Python writes a page and JavaScript drives the browser's own `<audio controls>`: a
+Audio. Python writes a page and JavaScript drives an `<audio>` element the page controls itself.
+The browser's own controls are deliberately off: they describe the whole file, so on a segment
+they show the file's length and a position the learner cannot move inside the segment. The page
+puts back what they gave -- a slider over the segment, a volume slider, the space bar -- so that
+every number on it is the segment's own. There is: a
 segment with start and end (end may be empty: to the end of the track), pause, back 5 s,
 replay the item, speed, optional loop, and playlists with numbered items (a dictation of N
 sentences, each its own file). Two modes: `practice` (default: each item stops at its end and
@@ -83,7 +95,11 @@ DEFAULT_LABELS = {
     "audio.page_title": "Audio: {file}",
     "audio.segment": "Segment: from {start} s to {end} s",
     "audio.item": "Item {n} of {total}",
-    "audio.press_play": "Press play (the triangle below) to start: the browser does not start sound by itself.",
+    "audio.press_play": "Press the play button below to start: the browser does not start sound by itself.",
+    "audio.time": "{at} / {total}",
+    "audio.position": "Position in the segment",
+    "audio.volume": "Volume",
+    "audio.keys": "Space bar: play or pause.",
     "audio.segment_end": "End of the segment: press Replay to hear it again.",
     "audio.list_end": "End of the list.",
     "audio.error": "This item could not be played: the file is missing or its format is not supported.",
@@ -176,7 +192,9 @@ const L = CFG.labels, T = CFG.tracks, a = document.getElementById("player");
 const hint = document.getElementById("hint"), note = document.getElementById("note");
 const itemLine = document.getElementById("item"), segLine = document.getElementById("segment");
 const speedLine = document.getElementById("speed"), loop = document.getElementById("loop");
-let i = 0, stopped = false;
+const pos = document.getElementById("pos"), vol = document.getElementById("vol");
+const timeLine = document.getElementById("time");
+let i = 0, stopped = false, scrubbing = false;
 function fill(t, v) { return t.replace(/\\{(\\w+)\\}/g, (m, k) => (k in v ? v[k] : m)); }
 function post(type, extra) {
   if (!CFG.events) return;
@@ -187,6 +205,20 @@ function post(type, extra) {
 function say(text) { note.textContent = text; }
 function showSpeed() { speedLine.textContent = fill(L["audio.status"], {speed: a.playbackRate}); }
 function bounds() { const t = T[i]; return [t.start, t.end]; }
+function segEnd() { const [S, E] = bounds(); return E === null ? (isFinite(a.duration) ? a.duration : S) : E; }
+function clock(s) { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+// Times are the segment's own, not the file's: the learner asked for 10 s to 20 s and reads 0:00 / 0:10.
+function showTime() { const S = bounds()[0]; timeLine.textContent = fill(L["audio.time"],
+  {at: clock(a.currentTime - S), total: clock(segEnd() - S)}); }
+// While the learner drags the slider (or walks it with the arrow keys), playback keeps firing
+// timeupdate; writing the value back then fights the drag and the thumb jumps backwards. The
+// flag is raised by `input` and lowered by `change`, so it covers the keyboard too, where there
+// is no pointer to listen for.
+function showPos() { if (!scrubbing) pos.value = a.currentTime; showTime(); }
+function setVolume(v) {
+  a.volume = Math.min(1, Math.max(0, isFinite(v) ? v : 1)); vol.value = a.volume;
+  try { localStorage.setItem("coursechef.volume", String(a.volume)); } catch (e) {}
+}
 function seek(s) { const [S, E] = bounds(); a.currentTime = Math.max(S, E === null ? s : Math.min(E, s)); stopped = false; }
 function start() { a.play().then(() => { hint.hidden = true; }).catch(() => { hint.hidden = false; }); }
 function load(k, autoplay) {
@@ -198,7 +230,13 @@ function load(k, autoplay) {
   const label = document.getElementById("label");
   if (label) label.textContent = t.label || t.name || "";
   a.src = t.src;
-  a.onloadedmetadata = () => { a.playbackRate = CFG.rate; seek(t.start); showSpeed(); if (autoplay) start(); };
+  a.onloadedmetadata = () => {
+    a.playbackRate = CFG.rate; seek(t.start);
+    // With --end omitted the segment runs to the end of the track, whose length is only known now.
+    const E = segEnd();
+    pos.min = t.start; pos.max = E > t.start ? E : t.start + 1; pos.value = t.start;
+    showSpeed(); showPos(); if (autoplay) start();
+  };
 }
 function itemEnded() {
   if (loop && loop.checked) { seek(T[i].start); a.play(); return; }
@@ -207,7 +245,11 @@ function itemEnded() {
   if (i >= T.length - 1) { say(T.length > 1 ? L["audio.list_end"] : L["audio.segment_end"]); post("ended"); }
   else { say(L["audio.segment_end"]); }
 }
-a.addEventListener("timeupdate", () => { const E = T[i].end; if (!stopped && E !== null && a.currentTime >= E) itemEnded(); });
+a.addEventListener("timeupdate", () => { showPos(); const E = T[i].end; if (!stopped && E !== null && a.currentTime >= E) itemEnded(); });
+pos.addEventListener("input", () => { scrubbing = true; seek(parseFloat(pos.value)); showTime(); });
+pos.addEventListener("change", () => { scrubbing = false; });
+pos.addEventListener("blur", () => { scrubbing = false; });
+vol.addEventListener("input", () => setVolume(parseFloat(vol.value)));
 a.addEventListener("ended", () => { if (!stopped) itemEnded(); });
 a.addEventListener("play", () => { hint.hidden = true; if (stopped) seek(T[i].start); });
 a.addEventListener("playing", () => { say(""); post("playing"); });
@@ -225,6 +267,19 @@ const actions = {
   faster: () => { const k = CFG.speeds.indexOf(a.playbackRate); a.playbackRate = CFG.speeds[Math.min(CFG.speeds.length - 1, (k < 0 ? 4 : k) + 1)]; },
 };
 document.querySelectorAll("button[data-action]").forEach(b => b.addEventListener("click", () => actions[b.dataset.action]()));
+// The browser's own controls carried the space bar; this puts it back, for listening with the
+// eyes on the book. A control that uses the key itself keeps it.
+document.addEventListener("keydown", (ev) => {
+  if (ev.key !== " " && ev.code !== "Space") return;
+  const tag = ev.target && ev.target.tagName;
+  if (tag === "BUTTON" || tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+  ev.preventDefault(); actions.toggle();
+});
+// The volume outlives the page: `media play` reloads it for every new segment, and starting
+// each one at full volume would be worse than the control the browser used to give.
+let saved = 1;
+try { const s = localStorage.getItem("coursechef.volume"); if (s !== null) saved = parseFloat(s); } catch (e) {}
+setVolume(saved);
 if (CFG.state) setInterval(() => {
   fetch(CFG.state).then(r => r.json()).then(s => { if (s.version !== CFG.version) location.reload(); }).catch(() => {});
 }, CFG.poll);
@@ -258,8 +313,10 @@ def player_page(tracks: list[dict], sources: list[str], mode: str = "practice", 
     e = html.escape
     name = tracks[0]["name"] if len(tracks) == 1 else f"{tracks[0]['name']} ... ({len(tracks)})"
     title = "" if bare else lab["audio.page_title"].replace("{file}", name)
-    buttons = [("audio.button.play_pause", "toggle"), ("audio.button.back", "back"),
-               ("audio.button.forward", "forward"), ("audio.button.replay", "replay")]
+    # play/pause is not in this row: it leads the player line, so tabbing goes play, position,
+    # volume, and only then the rest.
+    buttons = [("audio.button.back", "back"), ("audio.button.forward", "forward"),
+               ("audio.button.replay", "replay")]
     if len(tracks) > 1:
         buttons = [("audio.button.previous", "previous"), *buttons, ("audio.button.next", "next")]
     if mode == "practice":
@@ -277,8 +334,12 @@ def player_page(tracks: list[dict], sources: list[str], mode: str = "practice", 
 <style>
   body {{ font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 42rem; padding: 0 1rem;
          background: #fff; color: #111; }}
-  audio {{ width: 100%; }}
   button {{ font-size: 1rem; padding: .5rem .8rem; margin: .2rem; }}
+  #bar {{ display: flex; align-items: center; gap: .6rem; margin: .6rem 0; }}
+  #pos {{ flex: 1; min-width: 6rem; }}
+  #vol {{ width: 6rem; flex: none; }}
+  #time {{ font-variant-numeric: tabular-nums; white-space: nowrap; }}
+  #keys {{ font-size: .9rem; opacity: .75; }}
   #item {{ font-size: 1.6rem; font-weight: bold; }}
   #hint {{ font-size: 1.3rem; font-weight: bold; background: #ffe9a8; padding: .8rem; border-radius: .4rem; }}
   #note {{ font-weight: bold; min-height: 1.5rem; }}
@@ -288,12 +349,19 @@ def player_page(tracks: list[dict], sources: list[str], mode: str = "practice", 
 <body>
 {head}  <p id="item" aria-live="polite"></p>
   <p id="hint" hidden>{e(lab["audio.press_play"])}</p>
-  <audio id="player" controls preload="auto"></audio>
+  <audio id="player" preload="auto"></audio>
+  <div id="bar">
+    <button type="button" data-action="toggle">{e(lab["audio.button.play_pause"])}</button>
+    <input type="range" id="pos" min="0" max="1" step="0.01" value="0" aria-label="{e(lab["audio.position"])}">
+    <span id="time"></span>
+    <input type="range" id="vol" min="0" max="1" step="0.01" value="1" aria-label="{e(lab["audio.volume"])}">
+  </div>
   <div>
 {button_html}
 {loop_html}
   </div>
   <p id="speed"></p>
+  <p id="keys">{e(lab["audio.keys"])}</p>
   <p id="note" role="status" aria-live="polite"></p>
 <script>{script}</script>
 </body>
@@ -674,8 +742,10 @@ def page_image(file, page: int, out, dpi: int = 150) -> dict:
     try:
         import pypdfium2 as pdfium  # type: ignore
     except ImportError as e:
-        raise MediaError("page images need the optional package pypdfium2 (pip install pypdfium2; in the kit: "
-                         "the pdf extra)", 1) from e
+        raise MediaError("page images need the optional package pypdfium2: run this command as "
+                         "`uv run --with pypdfium2 --script media.py page-image ...`, or, inside a course "
+                         "whose course.yaml declares the `pdf` extra, as `uv run --script tools/study.py "
+                         "media page-image ...`", 1) from e
     doc = pdfium.PdfDocument(path.read_bytes())   # from memory: paths with any character work
     if not 1 <= page <= len(doc):
         raise MediaError(f"the PDF has {len(doc)} pages; page {page} does not exist", 2)

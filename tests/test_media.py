@@ -7,6 +7,7 @@ import html
 import json
 import re
 import threading
+import time
 import urllib.error
 import urllib.request
 import zlib
@@ -140,7 +141,7 @@ def test_bare_page_shows_no_names_or_titles(tmp_path):
                                  "label": "sentence: the answer"}])
     page = media.player_page(tracks, ["x"], bare=True)
     assert "forty-two" not in page and "the answer" not in page and "<h1>" not in page
-    assert 'id="player" controls' in page
+    assert 'id="player"' in page and 'id="pos"' in page       # a player with no names is still a player
 
 
 def test_page_escapes_names_with_spaces_accents_and_quotes(tmp_path):
@@ -251,9 +252,23 @@ def test_summarize_states():
     assert done["state"] == "playing" and done["ended"]
 
 
+def discoverable(folder, timeout=5.0):
+    """Wait until play() can find this folder's server. `serve()` writes the file that
+    running_server() reads, so a test that starts the thread and calls play() at once races it:
+    play() would not find the server, would start one of its own, and the events the fake browser
+    posts to the first one would carry another version. Flaky, and the fault is the test's."""
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if media.running_server(folder):
+            return
+        time.sleep(0.02)
+    raise AssertionError(f"the server of {folder} never became discoverable")
+
+
 def test_play_confirms_through_the_server(tmp_path):
     srv = media.MediaServer(tmp_path / "scratch", idle_stop_s=60)
     threading.Thread(target=srv.serve, daemon=True).start()
+    discoverable(tmp_path / "scratch")
     f = audio_file(tmp_path, "x.ogg")
 
     def browser(url):          # a fake browser: loads the page and reports that it plays

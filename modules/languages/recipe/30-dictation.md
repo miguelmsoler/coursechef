@@ -14,8 +14,8 @@ already studied. It is a scoring criterion only when the course has audio (`20-t
 ## The audio
 
 - **Material recordings**: play the segments of those sentences, numbered, without titles:
-  `python tools/study.py media play --list LIST.json --bare`.
-- **Synthesis**: `python scripts/dictation_build.py --unit <unit>` builds one file per sentence
+  `uv run --script tools/study.py media play --list LIST.json --bare`.
+- **Synthesis**: `uv run --script scripts/dictation_build.py --unit <unit>` builds one file per sentence
   (random approved voice, checked by recognition when available), a numbers-only playlist, and
   rewrites the key without any sentence no voice could say. It prints the counts and the
   playlist path, never a sentence. Then `media play --list <playlist> --bare`.
@@ -26,7 +26,7 @@ already studied. It is a scoring criterion only when the course has audio (`20-t
 When a sentence's audio is cut, garbled or says a different word (the learner reports it, or
 the tutor hears it), do **not** show the key yet:
 
-1. `python scripts/dictation_build.py --unit <unit> --exercise dictation-YYYYMMDD --redo N`
+1. `uv run --script scripts/dictation_build.py --unit <unit> --exercise dictation-YYYYMMDD --redo N`
    synthesises sentence N with a voice not used for it yet and writes a one-item playlist
    (`retry-NN.json`) to play with `--bare`. (With material audio, play the segment again; if
    the recording itself is defective, leave the sentence out.)
@@ -37,7 +37,7 @@ the tutor hears it), do **not** show the key yet:
 
 ## Correcting and logging
 
-- Compare word by word against the key (`python scripts/wer.py --ref ... --hyp ...` gives the
+- Compare word by word against the key (`uv run --script scripts/wer.py --ref ... --hyp ...` gives the
   alignment when it helps; the tutor decides what is an error).
 - One `aggregate` event per sentence, with `item` = its number:
   `{"type": "aggregate", "source": "dictation", "exercise": "dictation-YYYYMMDD", "item": "3",
@@ -45,5 +45,5 @@ the tutor hears it), do **not** show the key yet:
 - **One error spanning several words** (an agreement, a verb with its pronoun): every word
   involved counts as wrong, and it is tagged once, as one error record.
 - Notation slips follow `50-notation.md`.
-- The percentage comes from `python tools/study.py stats report`; the key, with the errors
+- The percentage comes from `uv run --script tools/study.py stats report`; the key, with the errors
   marked, is shown only after logging.

@@ -4,7 +4,7 @@ Nothing in this folder knows which assistant will run the course.
 
 | Path | What it is |
 | --- | --- |
-| `study.py` | Command-line entry point. Copied into every course as `tools/study.py`. Runs under `python -I`. |
+| `study.py` | Command-line entry point, run with `uv run --script`. Copied into every course as `tools/study.py`, with the PEP 723 header that course needs. |
 | `coursechef/io.py` | Atomic writes, retries on sync-client locks, append, lock file, YAML/JSON, closed-pipe handling, scratch folder |
 | `coursechef/config.py` | `course.yaml`: defaults, validation, the course file map |
 | `coursechef/events.py` | The append-only event log: schema, validation, append, `void`/`amend`, queries |
@@ -17,7 +17,7 @@ Nothing in this folder knows which assistant will run the course.
 | `coursechef/pdf.py` | Probe, page images, text layer (pypdf + pypdfium2); pages shown in the browser |
 | `coursechef/subs.py` | Subtitles to timestamped transcript |
 | `coursechef/audio.py` | Audio segments with visible controls: a local browser page, else the console player (miniaudio), else the system player |
-| `coursechef/deps.py` | Extras, `doctor`, `setup`, the shared environment |
+| `coursechef/deps.py` | Extras, the PEP 723 script header, finding uv, `doctor`, the guard log |
 | `coursechef/maintenance.py` | Incident inbox and fix history |
 | `coursechef/scaffold.py` | Course generation, `set-language`; template rendering; module and adapter loading |
 | `coursechef/locale.py` | Learner-facing strings: key registry, BCP-47 check, catalogs, validation, `Messages` with English fallback |
@@ -26,5 +26,5 @@ Nothing in this folder knows which assistant will run the course.
 | `templates/` | Guide skeleton, data-folder READMEs |
 
 Rules for changing core: no assistant-specific text; only the standard library plus packages
-declared in `deps.EXTRAS` and `pyproject.toml`; every new command gets a test; a schema change
+declared in `deps.EXTRAS`, `pyproject.toml` and the header of `study.py`; every new command gets a test; a schema change
 bumps `schema_version` and comes with a migration note in `docs/design.md`.

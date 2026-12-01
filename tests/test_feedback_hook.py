@@ -102,7 +102,7 @@ def test_a_course_registers_the_guard_and_keeps_other_settings(course):
     import adapter
     settings = json.loads((course.root / ".claude" / "settings.json").read_text(encoding="utf-8"))
     commands = [h["command"] for e in settings["hooks"]["PreToolUse"] for h in e["hooks"]]
-    assert commands == [adapter.hook_command("python", ".claude/hooks/feedback_first.py")]
+    assert commands == [adapter.hook_command(".claude/hooks/feedback_first.py")]
     assert (course.root / ".claude" / "hooks" / "feedback_first.py").read_text(encoding="utf-8") == \
         HOOK.read_text(encoding="utf-8").replace("\r\n", "\n")
     # re-rendering keeps the learner's own settings and does not duplicate the entry
@@ -112,6 +112,20 @@ def test_a_course_registers_the_guard_and_keeps_other_settings(course):
     again = json.loads((course.root / ".claude" / "settings.json").read_text(encoding="utf-8"))
     assert again["permissions"] == {"allow": ["Bash(python:*)"]}
     assert len(again["hooks"]["PreToolUse"]) == 1
+
+
+def test_the_entry_keeps_the_two_fields_that_stop_a_silent_guard(course):
+    """Both fields on the hook entry exist so that a guard which cannot run is not a quiet one, and
+    both are the kind of thing a later edit drops without noticing: a cancelled hook never reaches
+    the line that writes the guard log, and a shell-form command meets PowerShell on a Windows
+    machine with no Git Bash. Nothing else in the suite would fail if either disappeared."""
+    sys.path.insert(0, str(KIT / "adapters" / "claude"))
+    import adapter
+    settings = json.loads((course.root / ".claude" / "settings.json").read_text(encoding="utf-8"))
+    entries = [h for e in settings["hooks"]["PreToolUse"] for h in e["hooks"]]
+    assert [h.get("shell") for h in entries] == ["bash"]
+    # a cold `uv run` downloads CPython: 12.2 s measured, so the limit has to be far above it
+    assert all(h.get("timeout", 0) >= 30 for h in entries)
 
 
 def test_blocks_a_bounded_number_of_times_so_the_record_is_never_lost():
@@ -165,42 +179,228 @@ def test_block_message_is_utf8_even_with_non_latin_prompt(tmp_path):
     assert words.encode("utf-8") in proc.stderr
 
 
-def test_hook_command_fails_open_without_project_dir_or_script(tmp_path):
-    import os
+def _shell():
     import shutil
-    bash = shutil.which("bash")
-    if not bash:
+    found = shutil.which("bash") or shutil.which("sh")
+    if not found:
         import pytest
         pytest.skip("no POSIX shell")
+    return found
+
+
+def _hook_command(script=".claude/hooks/feedback_first.py"):
     sys.path.insert(0, str(KIT / "adapters" / "claude"))
     import adapter
-    cmd = adapter.hook_command("python", ".claude/hooks/feedback_first.py")
+    return adapter, adapter.hook_command(script)
+
+
+def _no_uv_anywhere(monkeypatch, tmp_path):
+    """A machine with no uv at all, for the failure path: the places the hook tries are the ones
+    in core's list, so emptying that list is what "uv is nowhere" means."""
+    from coursechef import deps
+    monkeypatch.setattr(deps, "UV_PLACES", ((str(tmp_path / "nowhere" / "uv"), "nothing here"),))
+
+
+def _env_without_uv(**extra) -> dict:
+    """The environment for a hook subprocess that must not find the real uv.
+
+    Emptying core's list and cutting the PATH is not enough: uv exports `UV` with its own full
+    path, and this suite is itself run through uv, so that variable leaks into the child and the
+    hook finds the real uv -- which then runs for real (and, with HOME redirected, starts
+    downloading a Python, because uv's cache lives under HOME). One helper, so a test that means
+    "no uv" cannot neutralise some of the ways of finding it and forget another."""
+    import os
+    env = {**os.environ, "PATH": "/usr/bin:/bin", **extra}
+    for leak in ("UV", "LOCALAPPDATA"):
+        env.pop(leak, None)
+    return env
+
+
+def test_hook_command_never_blocks_without_project_dir_or_script(tmp_path):
+    """No CLAUDE_PROJECT_DIR and no script: the call goes through (not exit 2, which Claude Code
+    reads as "block every call"), and the hook still says the guard did not run."""
+    import os
+    _, cmd = _hook_command(".claude/hooks/not-there.py")
     env = {k: v for k, v in os.environ.items() if k != "CLAUDE_PROJECT_DIR"}
-    proc = subprocess.run([bash, "-c", cmd], cwd=tmp_path, input=b"{}", capture_output=True, env=env)
-    assert proc.returncode == 0
+    proc = subprocess.run([_shell(), "-c", cmd], cwd=tmp_path, input=b"{}", capture_output=True, env=env)
+    assert proc.returncode != 2
+    assert b"did NOT run" in proc.stderr
 
 
-def test_hook_command_falls_back_to_a_working_interpreter(tmp_path):
-    """`python` may be missing or a placeholder that does not run: the hook still runs its script."""
+def test_hook_finds_uv_where_an_install_leaves_it(tmp_path):
+    """uv is not on the PATH of a session that started before it was installed: the hook also
+    looks everywhere an install puts it, from one list that lives in core."""
     import os
-    import shutil
-    bash = shutil.which("bash")
-    if not bash:
-        import pytest
-        pytest.skip("no POSIX shell")
-    sys.path.insert(0, str(KIT / "adapters" / "claude"))
-    import adapter
+    from coursechef import deps
+    adapter, cmd = _hook_command(".claude/hooks/probe.py")
+    # Two runtime shortcuts first -- "$UV" is the full path uv exports for itself, "uv" is the
+    # PATH -- and after them the install locations, which come from core and are never copied.
+    assert adapter.hook_uvs() == ["$UV", "uv", *deps.uv_shell_candidates()], "one list, read from core"
+    assert adapter.hook_uvs()[:2] == ["$UV", "uv"], "the exact answer is asked for before any search"
+    for place in ("$HOME/.local/bin/uv", "$HOME/.local/bin/uv.exe", "/opt/homebrew/bin/uv",
+                  "/usr/local/bin/uv", "$HOME/.cargo/bin/uv", "/home/linuxbrew/.linuxbrew/bin/uv",
+                  "$LOCALAPPDATA/Microsoft/WinGet/Links/uv.exe"):
+        assert f'"{place}"' in cmd, place
     script = tmp_path / ".claude" / "hooks" / "probe.py"
     script.parent.mkdir(parents=True)
     script.write_text("open('ran.txt', 'w').write('ok')\n", encoding="utf-8")
-    cmd = adapter.hook_command("no-such-python-here", ".claude/hooks/probe.py")
-    assert "$HOME/.coursechef/venv" in cmd
-    shim = tmp_path / "bin"
-    shim.mkdir()
-    (shim / "python3").write_bytes(f'#!/bin/sh\nexec "{Path(sys.executable).as_posix()}" "$@"\n'.encode())
-    (shim / "python3").chmod(0o755)
-    env = {**os.environ, "CLAUDE_PROJECT_DIR": str(tmp_path),
-           "PATH": str(shim) + os.pathsep + os.environ.get("PATH", "")}
-    proc = subprocess.run([bash, "-c", cmd], cwd=tmp_path, input=b"{}", capture_output=True, env=env)
+    home = tmp_path / "home"
+    shim = home / ".local" / "bin"                       # a uv only reachable by its full path
+    shim.mkdir(parents=True)
+    (shim / "uv").write_bytes(f'#!/bin/sh\nshift 2\nexec "{Path(sys.executable).as_posix()}" "$@"\n'.encode())
+    (shim / "uv").chmod(0o755)
+    env = {**os.environ, "CLAUDE_PROJECT_DIR": str(tmp_path), "HOME": str(home),
+           "PATH": "/usr/bin:/bin"}
+    env.pop("LOCALAPPDATA", None)
+    proc = subprocess.run([_shell(), "-c", cmd], cwd=tmp_path, input=b"{}", capture_output=True, env=env)
     assert proc.returncode == 0, proc.stderr
     assert (tmp_path / "ran.txt").read_text() == "ok"
+
+
+def test_the_guards_stdout_reaches_claude_code_untouched(tmp_path):
+    """The command captures the guard's stderr, because only an exit 2 carrying the guard's marker
+    may block; that capture must not take stdout with it. A JSON object on stdout is the
+    documented way for a PreToolUse hook to allow or deny with a reason, or to add context, so a
+    guard that ever prints one would have it disappear without a trace. Written because the first
+    version put its `3>&1` inside the command substitution, where fd 3 is the capture pipe itself:
+    both streams landed in the captured text and nothing reached Claude Code. The rest of the
+    suite only ever looks at exit codes and stderr, so nothing caught it."""
+    _, cmd = _hook_command(".claude/hooks/probe.py")
+    script = tmp_path / ".claude" / "hooks" / "probe.py"
+    script.parent.mkdir(parents=True)
+    script.write_text('import sys\n'
+                      'print(\'{"continue": true}\')\n'
+                      'print("a line for whoever reads the debug output", file=sys.stderr)\n',
+                      encoding="utf-8")
+    home = tmp_path / "home"
+    shim = home / ".local" / "bin"                       # a uv that just runs the script
+    shim.mkdir(parents=True)
+    (shim / "uv").write_bytes(f'#!/bin/sh\nshift 2\nexec "{Path(sys.executable).as_posix()}" "$@"\n'.encode())
+    (shim / "uv").chmod(0o755)
+    proc = subprocess.run([_shell(), "-c", cmd], cwd=tmp_path, input=b"{}", capture_output=True,
+                          env=_env_without_uv(CLAUDE_PROJECT_DIR=str(tmp_path), HOME=str(home)))
+    assert proc.returncode == 0, proc.stderr
+    assert proc.stdout == b'{"continue": true}\n', "stdout arrives as the guard wrote it"
+    assert b"whoever reads the debug output" in proc.stderr
+    assert b"continue" not in proc.stderr, "and is not duplicated into the captured stderr"
+
+
+def _hook_event(transcript, event="PreToolUse"):
+    return json.dumps({"hook_event_name": event, "tool_name": "Write",
+                       "tool_input": {"file_path": "/tmp/e.json", "content": "[]"},
+                       "transcript_path": str(transcript)}).encode("utf-8")
+
+
+def _armed(tmp_path):
+    """A transcript where the guard must block: the key was read and no reply text followed."""
+    path = tmp_path / "armed.jsonl"
+    path.write_text("".join(lines(prompt("1 true"), call(KEY), result())), encoding="utf-8")
+    return path
+
+
+def test_the_command_blocks_only_on_the_guards_own_exit_2(tmp_path, monkeypatch):
+    """`uv run` answers 2 for its own usage errors as well -- an unresolved script path, a flag a
+    future uv renames, no arguments -- and 2 from a PreToolUse hook blocks the tool call. Passed
+    through, a plumbing mistake would reject every Write, Edit and Bash call with no way to work.
+    So the command translates: only an exit 2 carrying the guard's marker blocks; everything else
+    lets the call through and is recorded in the guard log instead."""
+    import os
+    import stat
+    from coursechef import deps
+    adapter, cmd = _hook_command()
+    hook = tmp_path / ".claude" / "hooks" / "feedback_first.py"
+    hook.parent.mkdir(parents=True)
+    hook.write_bytes(HOOK.read_bytes())
+    env = {**os.environ, "CLAUDE_PROJECT_DIR": str(tmp_path)}
+    armed = _hook_event(_armed(tmp_path))
+
+    blocked = subprocess.run([_shell(), "-c", cmd], input=armed, capture_output=True, env=env)
+    assert blocked.returncode == 2, blocked.stderr                       # the real thing still blocks
+    assert blocked.stderr.decode("utf-8").startswith(adapter.guard_mark())
+    assert adapter.guard_mark() in cmd, "the command greps for what the script actually prints"
+
+    calm = tmp_path / "calm.jsonl"
+    calm.write_text("".join(lines(prompt("hi"), text("hello"))), encoding="utf-8")
+    through = subprocess.run([_shell(), "-c", cmd], input=_hook_event(calm), capture_output=True, env=env)
+    assert through.returncode == 0 and not through.stderr                # nothing to block, nothing said
+
+    # a uv that fails on its own usage, which is exactly what a renamed flag or an unresolved
+    # script path looks like: exit 2, with uv's error text instead of the guard's message
+    shim = tmp_path / "shim"
+    shim.mkdir()
+    fake = shim / "uv"
+    fake.write_text("#!/bin/sh\necho \"error: unexpected argument '--script' found\" >&2\nexit 2\n",
+                    encoding="utf-8")
+    fake.chmod(fake.stat().st_mode | stat.S_IXUSR)
+    monkeypatch.setattr(deps, "UV_PLACES", ((str(fake), "a uv that rejects its own command line"),))
+    usage = subprocess.run([_shell(), "-c", adapter.hook_command(".claude/hooks/feedback_first.py")],
+                           input=armed, capture_output=True,
+                           env=_env_without_uv(CLAUDE_PROJECT_DIR=str(tmp_path)))
+    assert usage.returncode == 0, "a usage error of uv's own must never block a tool call"
+    assert b"unexpected argument" in usage.stderr                        # and it is not swallowed
+
+    # the script itself failing (a crash, exit 1) is plumbing too: let the call through
+    fake.write_text("#!/bin/sh\necho 'Traceback (most recent call last):' >&2\nexit 1\n", encoding="utf-8")
+    fake.chmod(fake.stat().st_mode | stat.S_IXUSR)
+    crash = subprocess.run([_shell(), "-c", adapter.hook_command(".claude/hooks/feedback_first.py")],
+                           input=armed, capture_output=True,
+                           env=_env_without_uv(CLAUDE_PROJECT_DIR=str(tmp_path)))
+    assert crash.returncode == 0
+    # each of those left a line for `doctor`, and none of them blocked
+    assert len(deps.guard_report(tmp_path)[0:1]) == 1
+    log = (tmp_path / deps.GUARD_LOG).read_text(encoding="utf-8").splitlines()
+    assert len(log) == 2 and all("did NOT run" in line for line in log)
+
+
+def test_uv_is_found_off_the_path_where_this_machine_keeps_it(monkeypatch):
+    """The list is worth nothing if it misses real installs. A hook-launched process gets a
+    reduced PATH (`/usr/bin:/bin` and little else), so uv has to be findable by full path where
+    it actually is on this machine -- on an Apple-silicon Mac with Homebrew, `uv` alone finds
+    nothing and `/opt/homebrew/bin/uv` is the one that answers."""
+    import shutil
+    from coursechef import deps
+    on_path = deps.find_uv()
+    if on_path is None:
+        import pytest
+        pytest.skip("no uv on this machine at all")
+    monkeypatch.setattr(shutil, "which", lambda *a, **k: None)      # as if the PATH held nothing
+    off_path = deps.find_uv()
+    assert off_path is not None, (f"uv is at {on_path}, which is in none of the places the hook "
+                                 f"tries ({deps.uv_prose_places()}): with a reduced PATH the guard "
+                                 f"would not run and would report itself off")
+
+
+def test_a_guard_that_cannot_run_says_so_and_the_tools_report_it(course, monkeypatch, tmp_path, capsys):
+    """The failure this is for: a course's hook was invoked with an interpreter the machine did
+    not have, so it failed on every tool call for days and nobody noticed, with the rule it
+    enforces simply gone. With no uv the hook lets the call through (exit 0: blocking every call
+    over a plumbing problem is worse) and is not silent about it either -- it appends to the
+    course's guard log, which `doctor` reports and fails on. Blocking is the exit code's job,
+    being noticed is the log's, and neither does both."""
+    from coursechef import cli, deps
+    _no_uv_anywhere(monkeypatch, tmp_path)
+    _, cmd = _hook_command()
+    env = _env_without_uv(CLAUDE_PROJECT_DIR=str(course.root), HOME=str(course.root / "nohome"))
+    proc = subprocess.run([_shell(), "-c", cmd], cwd=course.root, input=b"{}", capture_output=True, env=env)
+    assert proc.returncode == 0, "a plumbing failure never blocks a tool call"
+    assert b"did NOT run" in proc.stderr and b"unguarded" in proc.stderr
+
+    log = course.root / deps.GUARD_LOG
+    assert log.exists() and "did NOT run" in log.read_text(encoding="utf-8")
+    guards = deps.guard_report(course.root)
+    assert len(guards) == 1 and guards[0]["ok"] is False and "delete" in guards[0]["fix"]
+    report = deps.with_guards(deps.doctor([]), guards)
+    assert report["ok"] is False and "did NOT run" in deps.format_doctor(report)
+    assert cli.main(["doctor", "--extras", "", "--json", "--course", str(course.root)]) == 1
+
+    # and the session sees it without anyone running `doctor`: `brief` opens every session
+    capsys.readouterr()
+    assert cli.main(["brief", "--course", str(course.root)]) == 0
+    brief = json.loads(capsys.readouterr().out)
+    assert len(brief["guards_off"]) == 1 and "did NOT run" in brief["guards_off"][0]
+
+    log.unlink()                                      # cleared: nothing to report any more
+    assert deps.guard_report(course.root) == []
+    capsys.readouterr()
+    cli.main(["brief", "--course", str(course.root)])
+    assert json.loads(capsys.readouterr().out)["guards_off"] == []

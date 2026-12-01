@@ -2,7 +2,7 @@
 
 The sounds a course works on, as data. Everything specific to one language lives here (and in
 `course.yaml`); the course's scripts (`recipe/`) contain no language content. Checked by
-`python scripts/phonetics_validate.py` (copied from `examples/`), which the generator runs after
+`uv run --script scripts/phonetics_validate.py` (copied from `examples/`), which the generator runs after
 writing the file and the maintenance session runs after every change.
 
 ```yaml

@@ -3,6 +3,14 @@ __pycache__/
 *.pyc
 .pytest_cache/
 
+# Virtual environments and the project lock. Nothing here needs either: every script declares
+# its own packages in a PEP 723 header and `uv run --script` resolves them per run. But a plain
+# `uv run` from the repository root reads pyproject.toml as a project and leaves .venv/ and
+# uv.lock behind, so neither is part of the repository.
+.venv/
+venv/
+uv.lock
+
 # Eval results (regenerated on every run)
 evals/*/results/
 

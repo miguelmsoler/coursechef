@@ -110,7 +110,6 @@ def build_fixture(fixture: dict, dest: Path, work: Path, data: dict, patterns: d
     extracted, then apply the scenario's setup (all through the course's commands)."""
     base = data["base"]
     os.environ["STUDY_NOW"] = fixture.get("now", "2026-03-02 18:00")
-    os.environ["COURSECHEF_NO_REEXEC"] = "1"
     os.environ["COURSECHEF_TMP"] = str(work)
     work.mkdir(parents=True, exist_ok=True)
     cfg = load_yaml(base / "proposal" / "course.yaml")
@@ -651,7 +650,6 @@ def run_stage1(answers_path: Path, expected_path: Path, root: Path, out: Path, m
     session = None
     env_child = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", COURSECHEF_TMP=str(scratch))
     env_child.pop("STUDY_NOW", None)
-    env_child.pop("COURSECHEF_NO_REEXEC", None)
     kind = "initial"
     try:
         for n in range(1, exp["max_turns"] + 1):

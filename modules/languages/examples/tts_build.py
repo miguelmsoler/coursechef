@@ -1,3 +1,7 @@
+# /// script
+# requires-python = "==3.12.*"
+# dependencies = ["edge-tts", "pyyaml"]
+# ///
 """Synthesise sentences with a text-to-speech engine, check each by speech recognition, log it all.
 
 Copied into a language course's scripts/ (recipe/20-tts.md), with wer.py and course_link.py,
@@ -15,8 +19,8 @@ the approved voices and the target language come from course.yaml
   is omitted and the result says so.
 - Log: `manifest.json` next to the audio (which voice read what, every try and its transcript).
 
-    python scripts/tts_build.py --items ITEMS.json --out media/tts/05/scene --unit 05
-    python scripts/tts_build.py --list-voices
+    uv run --script scripts/tts_build.py --items ITEMS.json --out media/tts/05/scene --unit 05
+    uv run --script scripts/tts_build.py --list-voices
 """
 from __future__ import annotations
 
@@ -41,13 +45,32 @@ class MissingPackage(RuntimeError):
     pass
 
 
+def _declared() -> set[str]:
+    """The packages this file's own PEP 723 header declares (empty when it is run without one)."""
+    import re
+    try:
+        text = Path(__file__).read_text(encoding="utf-8")
+    except OSError:
+        return set()
+    found = re.search(r"(?m)^#\s*dependencies\s*=\s*\[([^\]]*)\]", text)
+    return {p.strip().strip("\"'") for p in found.group(1).split(",") if p.strip()} if found else set()
+
+
 def _need(module: str):
     import importlib
     try:
         return importlib.import_module(module)
     except ImportError as e:
-        raise MissingPackage(f"{INSTALL.get(module, module)} is not installed in the course's environment "
-                             f"(see recipe/20-tts.md for how to install it, with the learner's approval)") from e
+        name = INSTALL.get(module, module)
+        if name in _declared():
+            # the header brings it, so uv would have: the only way here is not running through uv
+            raise MissingPackage(f"{name} is declared in this script's header but is not importable: it was "
+                                 f"not run through uv. Run it as `uv run --script scripts/tts_build.py ...` "
+                                 f"(not with a bare python)") from e
+        raise MissingPackage(f"{name} is not among the packages this script's header declares. With the "
+                             f"learner's approval, run the command again with it added: "
+                             f"`uv run --with {name} --script scripts/tts_build.py ...` (recipe/20-tts.md "
+                             f"has the sizes and what each package is for)") from e
 
 
 # --------------------------------------------------------------------------- engines
@@ -273,6 +296,4 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parent))
-    import course_link
-    course_link.use_shared_environment(__file__)
     sys.exit(main())

@@ -1,10 +1,14 @@
+# /// script
+# requires-python = "==3.12.*"
+# dependencies = ["pyyaml"]
+# ///
 """Check data/phonetics.yaml against modules/languages/schemas/phonetics.md.
 
 Copied into a language course's scripts/ (recipe/40-pronunciation.md). Run after writing or
 changing the file; it lists every problem and which pairs may score (verified) and which are for
 listening practice only (unverified). Exit 0 = valid, 3 = problems.
 
-    python scripts/phonetics_validate.py [--file data/phonetics.yaml] [--course DIR]
+    uv run --script scripts/phonetics_validate.py [--file data/phonetics.yaml] [--course DIR]
 """
 from __future__ import annotations
 
@@ -123,6 +127,4 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parent))
-    import course_link
-    course_link.use_shared_environment(__file__)
     sys.exit(main())

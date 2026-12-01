@@ -12,6 +12,7 @@ import datetime as dt
 import math
 
 from . import cards as cards_mod
+from . import deps
 from . import events as events_mod
 from . import state as state_mod
 from . import stats
@@ -186,6 +187,11 @@ def brief(course: Course, today: dt.date) -> dict:
         "recent_journal": [f"{e['t']} {e['kind']}: {e['text']}" for e in last_note],
         "sync_conflicts": [str(p.relative_to(course.root)) for p in find_conflicts(course.progress)],
         "open_incidents": len(maintenance.open_incidents(course)),
+        # A guard the assistant installs in this course that could not run. It is read at the
+        # start of every session because the failure it reports is invisible by nature: the
+        # rule it enforces is simply gone, and nothing else looks wrong (a hook of another
+        # course ran with a missing interpreter for days without anyone noticing).
+        "guards_off": [g["detail"] for g in deps.guard_report(course.root)],
         "scratch_dir": scratch_dir(cfg["course"]["id"]).as_posix(),
         "advance_offer": advance_offer(course, state, index, raw, today, m),
     }

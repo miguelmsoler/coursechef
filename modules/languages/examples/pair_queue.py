@@ -1,3 +1,7 @@
+# /// script
+# requires-python = "==3.12.*"
+# dependencies = ["pyyaml"]
+# ///
 """The pair queue: which sound features to practise next, updated by rule after each check.
 
 Copied into a language course's scripts/ (recipe/40-pronunciation.md), with course_link.py. The
@@ -15,10 +19,10 @@ Rules (one call = one check, with the results of every item practised in it):
   the generic pairs of its feature: real errors displace textbook pairs;
 - a feature not in the queue enters it on its first failure (or with `enter`).
 
-    python scripts/pair_queue.py show
-    python scripts/pair_queue.py update --results RESULTS.json    # [{feature, outcome, word?}]
-    python scripts/pair_queue.py enter FEATURE                    # e.g. when a unit introduces it
-    python scripts/pair_queue.py next [--count 2]                 # what to practise, weak first
+    uv run --script scripts/pair_queue.py show
+    uv run --script scripts/pair_queue.py update --results RESULTS.json    # [{feature, outcome, word?}]
+    uv run --script scripts/pair_queue.py enter FEATURE                    # e.g. when a unit introduces it
+    uv run --script scripts/pair_queue.py next [--count 2]                 # what to practise, weak first
 """
 from __future__ import annotations
 
@@ -167,6 +171,4 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parent))
-    import course_link
-    course_link.use_shared_environment(__file__)
     sys.exit(main())

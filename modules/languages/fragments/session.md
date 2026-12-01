@@ -13,9 +13,9 @@
   (the most advanced one under the ceiling) and what will be corrected. It goes to the grader
   with `source: daily_note`.
 - If the course has `scripts/audio_review_queue.py`: at the start run
-  `python scripts/audio_review_queue.py due`; a unit it returns gets a 5-minute listening (or
-  reading-aloud) step, and `python scripts/audio_review_queue.py done --unit <unit>` when it is
+  `uv run --script scripts/audio_review_queue.py due`; a unit it returns gets a 5-minute listening (or
+  reading-aloud) step, and `uv run --script scripts/audio_review_queue.py done --unit <unit>` when it is
   finished. After a successful `{{tool}} unit close`, run
-  `python scripts/audio_review_queue.py schedule --unit <closed unit>`.
+  `uv run --script scripts/audio_review_queue.py schedule --unit <closed unit>`.
 - If the course has `scripts/pair_queue.py` and nothing else is due: when its `next` says
   `practice_due`, offer a 5-minute minimal-pair practice.

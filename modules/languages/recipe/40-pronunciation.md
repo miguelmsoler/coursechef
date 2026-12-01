@@ -19,7 +19,7 @@ do not install it unless the learner asks and accepts the size.
 Schema: `../schemas/phonetics.md`. Seed it from the book's own pronunciation section when it has
 one; otherwise from the language pair (the sounds of the target language that the first language
 lacks or merges), with every pair `verified: false` until checked. Validate after every change:
-`python scripts/phonetics_validate.py`. Unverified pairs are for listening practice only; they
+`uv run --script scripts/phonetics_validate.py`. Unverified pairs are for listening practice only; they
 never score.
 
 ## The policy (defaults in `policy:`)
@@ -36,9 +36,9 @@ never score.
 
 After each check, write the results (`[{feature, outcome: clean|reservation|fail, word?}]`, with
 `word` = a word the learner really got wrong) to a file and run
-`python scripts/pair_queue.py update --results FILE`. Rules: a feature leaves after 2 clean checks;
+`uv run --script scripts/pair_queue.py update --results FILE`. Rules: a feature leaves after 2 clean checks;
 it is "weak" only after failing in 2 checks; a real failed word displaces the generic pair.
-`python scripts/pair_queue.py next` says what to practise. When a session has nothing else due and
+`uv run --script scripts/pair_queue.py next` says what to practise. When a session has nothing else due and
 the last check is 2 or more days old (`practice_due`), offer a 5-minute pair practice.
 
 ## The base check today (no program needed)

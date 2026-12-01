@@ -25,9 +25,9 @@ Talk to the user in **{{language}}**; apply "How to write to the learner" from `
 
 The learner does not run commands: they say what they want, and you run the kit's commands for
 them, explaining in plain words what you are about to do and asking before anything that
-downloads or installs. The kit's commands are `python -I "{{kit_root}}/core/study.py" ...`
-(needs the kit; if `doctor` says it is not there, see "The kit moved" first). If `python` does
-not run on this machine, use the interpreter `CLAUDE.md` names as the fallback.
+downloads or installs. The kit's commands are `uv run --script "{{kit_root}}/core/study.py" ...`
+(needs the kit; if `doctor` says it is not there, see "The kit moved" first). If `uv` is not on
+the PATH, use the full path `CLAUDE.md` names.
 
 - **"Update the course", "update the tools", "the kit has a new version"**:
   1. If the learner wants the newest kit and the kit folder is a git clone
@@ -35,12 +35,16 @@ not run on this machine, use the interpreter `CLAUDE.md` names as the fallback.
      report the error in plain words if it fails. If it is not a clone (an unpacked download),
      say in one line that a newer kit is a new download, and offer to fetch it if they give you
      its address.
-  2. `python -I "{{kit_root}}/core/study.py" scaffold upgrade-tools --dest .` (refreshes
-     `tools/`), then `python -I "{{kit_root}}/core/study.py" scaffold render --dest .`
+  2. `uv run --script "{{kit_root}}/core/study.py" scaffold upgrade-tools --dest .` (refreshes
+     `tools/`), then `uv run --script "{{kit_root}}/core/study.py" scaffold render --dest .`
      (re-renders `CLAUDE.md`, the skills and the maintenance prompt). Neither touches
      `progress/`, `guide.md`, the index or the keys.
-  3. `{{tool}} check` and `{{tool}} doctor`; if `doctor` names missing packages, ask and run the
-     `setup` command it prints.
+  3. `{{tool}} check` and `{{tool}} doctor`. `doctor` fails if a package the course needs is not
+     in the header of `tools/study.py`: the extra is missing from `requires:` in `course.yaml`,
+     so add it (ask first, it is a method file) and run `scaffold upgrade-tools --dest .` again,
+     which rewrites that header. It also fails if the course's guard log says a hook ran
+     unguarded: that means uv could not be found on some earlier call. Check that `uv --version`
+     works, tell the learner in one line, and delete the log file `doctor` names.
   4. Tell the learner, in two lines, the old and new kit versions and that their record is
      untouched. Skills change for the next conversation: if a study session is open, the update
      waits until it closes (stage changes, below).
@@ -94,13 +98,13 @@ trigger phrases). `course.yaml` keeps the method with English reference labels.
 - **A label or a message reads wrong, or a new criterion or step needs a name**: write the
   corrected entries (only those) in a file, then `{{tool}} locale merge --from FILE` (it
   validates and refreshes the views), and re-render the skills with the kit:
-  `python -I "{{kit_root}}/core/study.py" scaffold render --dest .`. A new criterion or step in
+  `uv run --script "{{kit_root}}/core/study.py" scaffold render --dest .`. A new criterion or step in
   `course.yaml` without its name in `locale.yaml` makes `{{tool}} check` fail.
 - **The learner wants to study in another language** (a learner's decision; confirm the
   language in words and that the guide stays in the old language until rewritten):
   1. The study session's plan must be closed (`{{tool}} plan close` is the study session's).
   2. Check first, writing nothing:
-     `python -I "{{kit_root}}/core/study.py" scaffold set-language --dest . --language TAG --dry-run`.
+     `uv run --script "{{kit_root}}/core/study.py" scaffold set-language --dest . --language TAG --dry-run`.
      The kit ships only the English catalog, so for any other language the output lists the
      whole catalog as missing: translate the kit's `core/locales/en.yaml` completely into a
      locale file for that language (keep every `{placeholder}`; add the course's own labels and
@@ -123,7 +127,7 @@ If the learner says they moved the kit, or `{{kit_root}}` does not exist on this
 
 1. Ask where the kit is now, unless they said it; a folder holding `core/study.py` and
    `adapters/` is the kit. If they do not know, look for it in the places they suggest.
-2. `python -I "<the kit>/core/study.py" scaffold set-kit --dest . --kit "<the kit>"` (it updates
+2. `uv run --script "<the kit>/core/study.py" scaffold set-kit --dest . --kit "<the kit>"` (it updates
    `kit_root` in `course.yaml` and re-renders these skills), then `{{tool}} check`.
 3. The course generator, if it was installed as a plugin from the old place, stops loading
    too. Offer to point it at the new place: `claude plugin marketplace remove coursechef`, then

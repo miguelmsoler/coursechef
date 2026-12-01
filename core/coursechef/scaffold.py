@@ -14,6 +14,7 @@ import re
 import shutil
 from pathlib import Path
 
+from . import deps
 from . import events as events_mod
 from . import inventory as inventory_mod
 from . import locale as locale_mod
@@ -21,7 +22,6 @@ from . import maintenance, stats
 from . import state as state_mod
 from . import units as units_mod
 from .config import DEFAULTS, Course, normalize_config, validate_config
-from .deps import EXTRAS
 from .io import StudyError, atomic_write, dump_yaml, load_yaml, read_structured, read_text, today
 from .locale import Messages
 
@@ -58,7 +58,7 @@ def load_module(name: str) -> dict:
     meta = load_yaml(meta_path) or {}
     meta["name"], meta["dir"] = name, folder
     for extra in meta.get("extras") or []:
-        if extra not in EXTRAS:
+        if extra not in deps.EXTRAS:
             raise StudyError(f"module {name}: unknown extra {extra!r}")
     return meta
 
@@ -206,8 +206,8 @@ def kit_report(cfg: dict, course_root: Path) -> dict:
     """For `doctor` inside a course: is the recorded kit there? Only maintenance needs it."""
     stored = cfg.get("kit_root")
     found = bool(stored) and is_kit(Path(stored))
-    fix = (f'python "<the kit>/core/study.py" scaffold set-kit --dest "{course_root.as_posix()}" '
-           f'--kit "<the kit>"')
+    fix = (f'uv run --script "<the kit>/core/study.py" scaffold set-kit '
+           f'--dest "{course_root.as_posix()}" --kit "<the kit>"')
     return {"path": stored, "found": found, "fix": None if found else fix}
 
 
@@ -278,7 +278,9 @@ def build_context(cfg: dict, modules: list[dict], m: Messages | None = None) -> 
         "history_file": cfg["maintenance"]["history_file"], "others_file": cfg["maintenance"]["others_file"],
         "modules_list": ", ".join(m["name"] for m in modules) or "none",
         "kit_version": kit_version(), "generated": str(today()),
-        "tool": "python tools/study.py",
+        "tool": "uv run --script tools/study.py",
+        # Rendered, never copied by hand: the places uv can be live in deps.UV_PLACES only.
+        "uv_places": ", ".join(f"`{place}`" for place in deps.uv_prose_places()),
         "kit_root": course_kit(cfg).as_posix(),
         "language_name": m.msg("meta.language_name"),
         "material_language": _language_line(course.get("material_language")),
@@ -320,7 +322,7 @@ def render_text(text: str, ctx: dict, modules: list[dict], origin: str = "<templ
 LEGACY_PACKAGES = ["study" + "kit"]   # earlier names of the tools package (the kit's former name)
 
 
-def _copy_tools(dest: Path) -> list[str]:
+def _copy_tools(dest: Path, cfg: dict) -> list[str]:
     kit = kit_root()
     tools = dest / "tools"
     package = tools / "coursechef"
@@ -328,20 +330,16 @@ def _copy_tools(dest: Path) -> list[str]:
         if old.exists():   # a course from before the rename carries the package under its old name
             shutil.rmtree(old)
     shutil.copytree(kit / "core" / "coursechef", package, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
-    shutil.copy2(kit / "core" / "study.py", tools / "study.py")
+    # The copy declares what this course needs, not what the kit needs: `uv run --script
+    # tools/study.py ...` then resolves exactly those packages (deps.script_header).
+    atomic_write(tools / "study.py", deps.set_header(read_text(kit / "core" / "study.py"),
+                                                     list(cfg.get("requires") or [])))
     locales = tools / "locales"   # the English reference travels with the tools (fallback)
     if locales.exists():
         shutil.rmtree(locales)
     shutil.copytree(kit / "core" / "locales", locales)
     atomic_write(tools / "KIT_VERSION", kit_version() + "\n")
     return ["tools/study.py", "tools/coursechef/", "tools/locales/", "tools/KIT_VERSION"]
-
-
-def _requirements(cfg: dict) -> str:
-    extras = list(dict.fromkeys(["core", *(cfg.get("requires") or [])]))
-    packages = sorted({pip for e in extras for _, pip, _ in EXTRAS[e]})
-    return ("# Installed for you by:  python tools/study.py setup\n# Extras: " + ", ".join(extras) + "\n"
-            + "\n".join(packages) + "\n")
 
 
 def render_adapter(dest: str | Path) -> dict:
@@ -375,7 +373,7 @@ def new_course(config_path: str, guide_path: str, index_path: str, dest: str | P
     problems = validate_config(cfg)
     problems += location_problems(dest, cfg["course"].get("material_root"), kit_root())
     for extra in cfg.get("requires") or []:
-        if extra not in EXTRAS:
+        if extra not in deps.EXTRAS:
             problems.append(f"requires: unknown extra {extra!r}")
     modules = [load_module(m) for m in cfg["modules"]]
     index = units_mod.load_proposal(index_path)
@@ -411,10 +409,9 @@ def new_course(config_path: str, guide_path: str, index_path: str, dest: str | P
     atomic_write(course.progress / "README.md", render_text(read_text(templates / "progress-README.md"), ctx, modules))
     atomic_write(course.sources / "README.md", render_text(read_text(templates / "sources-README.md"), ctx, modules))
     atomic_write(course.keys / "README.md", render_text(read_text(templates / "keys-README.md"), ctx, modules))
-    atomic_write(dest / "requirements.txt", _requirements(cfg))
     files += ["course.yaml", "locale.yaml", "guide.md", "sources/units.yaml", "sources/README.md", "keys/README.md",
-              "progress/README.md", "requirements.txt"]
-    files += _copy_tools(dest)
+              "progress/README.md"]
+    files += _copy_tools(dest, cfg)
 
     order = units_mod.unit_ids(index)
     segs = units_mod.get_unit(index, order[0]).get("segments") or []
@@ -447,8 +444,8 @@ def new_course(config_path: str, guide_path: str, index_path: str, dest: str | P
               f"{cfg['maintenance']['dir']}/{cfg['maintenance']['others_file']}"]
     return {"dest": str(dest), "course": cfg["course"]["id"], "units": len(order), "files": files,
             "language": language,
-            "next": ["run `python tools/study.py doctor` inside the course",
-                     "run `python tools/study.py check`",
+            "next": ["run `uv run --script tools/study.py doctor` inside the course",
+                     "run `uv run --script tools/study.py check`",
                      "prepare (extract) the first unit only; later units are extracted when reached"]}
 
 
@@ -458,8 +455,26 @@ def upgrade_tools(dest: str | Path) -> dict:
     if not (dest / "course.yaml").exists():
         raise StudyError(f"{dest} is not a course", 2)
     old = read_text(dest / "tools" / "KIT_VERSION").strip() if (dest / "tools" / "KIT_VERSION").exists() else None
-    _copy_tools(dest)
-    return {"dest": str(dest), "from": old, "to": kit_version()}
+    # The configuration only decides which extras the refreshed study.py header declares. It is read
+    # normalized, not validated, and when it cannot be read at all (broken YAML: this command is the
+    # repair path for exactly that) the header the course already has is kept, so the tools are
+    # refreshed anyway and the result says so.
+    note = None
+    try:
+        requires = list(Course(dest).config.get("requires") or [])
+    except (StudyError, TypeError, AttributeError, ValueError) as e:
+        entry = dest / "tools" / "study.py"
+        have = deps.header_packages(read_text(entry)) if entry.exists() else None
+        requires = deps.extras_declared_by(have) if have is not None else []
+        note = (f"course.yaml could not be read ({str(e).splitlines()[0]}), so the tools were refreshed keeping "
+                + (f"the packages tools/study.py already declared ({', '.join(have)})" if have is not None
+                   else "only the core packages (there was no tools/study.py to read)")
+                + "; fix course.yaml and run this command again if `requires:` should change")
+    _copy_tools(dest, {"requires": requires})
+    out = {"dest": str(dest), "from": old, "to": kit_version(), "declares": deps.packages(requires)}
+    if note:
+        out["warning"] = note
+    return out
 
 
 def set_language(dest: str | Path, language: str, locale_path: str | None = None, dry_run: bool = False) -> dict:

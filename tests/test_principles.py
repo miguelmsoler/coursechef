@@ -76,21 +76,37 @@ def test_core_is_assistant_neutral():
 
 
 def test_nothing_personal_or_machine_specific():
-    # absolute user-home paths (Windows, macOS, Linux) and e-mail addresses
-    pattern = re.compile(r"\b[A-Za-z]:[\\/]+Users[\\/]+\w|/Users/\w|/home/\w|"
+    # absolute user-home paths (Windows, macOS, Linux) and e-mail addresses. `/home/linuxbrew/`
+    # is not a person's home: it is Linuxbrew's fixed prefix, one of the places uv is installed.
+    pattern = re.compile(r"\b[A-Za-z]:[\\/]+Users[\\/]+\w|/Users/\w|/home/(?!linuxbrew/)\w|"
                          r"\b[\w.+-]+@[\w-]+\.(com|org|net|io|edu)\b", re.I)
     for path in public_text_files():
         assert not pattern.search(path.read_text(encoding="utf-8", errors="replace")), path.relative_to(KIT)
 
 
+PUBLIC_SUFFIXES = (".py", ".md", ".yaml", ".yml", ".json", ".txt", ".toml", ".cfg")
+
+
+def published_paths():
+    """What a clone or a zip of this repository would carry: the tracked files plus the new ones
+    that are not ignored. Asked of the repository itself, so no list of local folders has to be
+    kept in step with the ignore rules (a file ignored through .git/info/exclude counts too)."""
+    import subprocess
+    try:
+        done = subprocess.run(["git", "-C", str(KIT), "ls-files", "-z", "--cached", "--others",
+                               "--exclude-standard"], capture_output=True, timeout=120)
+    except (OSError, subprocess.SubprocessError) as e:          # pragma: no cover - no git here
+        pytest.skip(f"this guard reads the published file list from git, which did not run: {e}")
+    if done.returncode != 0:                                    # pragma: no cover - not a clone
+        pytest.skip("this guard reads the published file list from git; this is not a repository")
+    return sorted(n for n in done.stdout.decode("utf-8", "replace").split("\0") if n)
+
+
 def public_text_files():
-    """Every text file that is published with the repository (local maintenance files and
-    generated output excluded, as in .gitignore)."""
-    local = (".claude/fix/", ".claude/tmp/", ".claude/settings.local.json", ".git/", ".pytest_cache/")
-    for path in sorted(KIT.rglob("*")):
-        rel = path.relative_to(KIT).as_posix()
-        if path.is_file() and path.suffix in (".py", ".md", ".yaml", ".yml", ".json", ".txt", ".toml", ".cfg") \
-                and not rel.startswith(local) and "__pycache__" not in path.parts and "results" not in path.parts:
+    """Every text file that is published with the repository."""
+    for name in published_paths():
+        path = KIT / name
+        if path.suffix in PUBLIC_SUFFIXES and path.is_file():
             yield path
 
 
@@ -110,10 +126,80 @@ def test_no_dependency_on_a_personal_setup():
 
 
 def test_python_is_the_only_runtime():
-    offenders = [p for p in KIT.rglob("*") if p.is_file() and p.suffix in (".js", ".mjs", ".ts", ".ps1", ".sh", ".bat")
-                 and ".git" not in p.parts and "results" not in p.parts]
+    """No shell, PowerShell, batch or JavaScript file is published: per-system logic lives inside
+    Python scripts, with `os.name` / `sys.platform`. Asked of the published file list, which
+    settles on its own what used to need exclusions by hand: a virtual environment (`uv run` from
+    the root makes one, full of console scripts) is ignored, so it is not published, and so is
+    everything else that is not part of what a user downloads."""
+    published = published_paths()
+    offenders = [name for name in published if Path(name).suffix in (".js", ".mjs", ".ts", ".ps1", ".sh", ".bat")]
     assert not offenders, offenders
-    assert not (KIT / "package.json").exists()
+    assert "package.json" not in published
+
+
+# --------------------------------------------------------------------------- one install: uv
+
+def test_every_script_header_pins_the_same_python():
+    """Several files carry a PEP 723 header (the kit's entry point, a course's copy of it, the
+    media player, the hook, the language examples), so the Python version exists in more than one
+    place. Duplication that cannot be removed is enforced: every header asks for the same pin,
+    and it is a pin (`==3.12.*`), not a floor -- with `>=3.12` uv downloads the newest CPython
+    there is, which is not what a course was checked against."""
+    from coursechef import deps
+    assert deps.REQUIRES_PYTHON == f"=={deps.PINNED_PYTHON}.*"
+    found = {}
+    for path in public_text_files():
+        if path.suffix != ".py":
+            continue
+        header = deps.read_header(path.read_text(encoding="utf-8", errors="replace"))
+        if header:
+            line = [ln for ln in header.splitlines() if "requires-python" in ln]
+            found[path.relative_to(KIT).as_posix()] = line[0].split("=", 1)[1].strip() if line else None
+    assert found, "no PEP 723 header anywhere: the scripts are run with `uv run --script`"
+    for rel, declared in sorted(found.items()):
+        assert declared == f'"{deps.REQUIRES_PYTHON}"', f"{rel} declares {declared}"
+    must_declare = {"core/study.py", "core/coursechef/media.py",
+                    "adapters/claude/templates/hooks/feedback_first.py"}
+    assert must_declare <= set(found), f"these are run on their own and need a header: {must_declare - set(found)}"
+
+
+DOCUMENT_REQUIRES_PYTHON_RE = re.compile(r"requires-python\s*=\s*[\"']?([^\"'`\s]+)")
+
+
+def test_no_document_states_another_python_pin():
+    """Every published document that writes `requires-python` writes what the code asks uv for,
+    which is `deps.REQUIRES_PYTHON` and nowhere else. `docs/design.md` and
+    `docs/pending-decisions.md` both recorded the floor `">=3.12"` as if it were the decision,
+    which is the very mistake the decision avoids: a reader who trusts the document and
+    "corrects" a header to match it sends every machine to the newest CPython there is. The
+    guard above only reads `.py` headers, so prose escaped it. (`pyproject.toml` is not a
+    document: it declares the project's own floor for the development environment, which is not
+    the pin a script header asks uv for.)"""
+    from coursechef import deps
+    found = [(path.relative_to(KIT).as_posix(), declared)
+             for path in public_text_files() if path.suffix == ".md"
+             for declared in DOCUMENT_REQUIRES_PYTHON_RE.findall(path.read_text(encoding="utf-8", errors="replace"))]
+    assert found, "no document states the Python the scripts ask for: the decision is written down somewhere"
+    for rel, declared in sorted(found):
+        assert declared == deps.REQUIRES_PYTHON, \
+            f"{rel} states requires-python = {declared!r}; deps.REQUIRES_PYTHON is {deps.REQUIRES_PYTHON!r}"
+
+
+def test_where_uv_can_be_is_written_in_one_place():
+    """The places a hook, the generator and the model look for uv come from `deps.UV_PLACES` and
+    nowhere else. The instruction file renders them ({{uv_places}}), so the only hand-written
+    copy left is the generator's prose, and this keeps it honest: a list that drifts sends a hook
+    looking in the wrong place, and the guard then switches itself off in silence."""
+    from coursechef import deps
+    places = deps.uv_prose_places()
+    assert "/opt/homebrew/bin/uv" in places, "Homebrew on Apple silicon is where uv is on a modern Mac"
+    assert len(set(places)) == len(places) >= 7
+    claude_md = _template("CLAUDE.md")
+    assert "{{uv_places}}" in claude_md and not any(p in claude_md for p in places), \
+        "the instruction file renders the list; it never carries its own copy"
+    prose = (KIT / "skills" / "course-generator" / "python-setup.md").read_text(encoding="utf-8")
+    missing = [p for p in places if p not in prose]
+    assert not missing, f"skills/course-generator/python-setup.md does not name {missing}"
 
 
 def test_core_imports_only_stdlib_and_declared_packages():
@@ -263,7 +349,7 @@ def test_readme_user_sections_have_no_commands():
     for asked in ("Generate a course from", "Update this course's tools", "I want to study in", "I moved the kit"):
         assert asked in user, f"the README should show the user asking: {asked!r}"
     for command in ("scaffold upgrade-tools", "scaffold render", "scaffold set-language", "scaffold set-kit",
-                    "python -m pytest", "claude plugin install"):
+                    "-m pytest", "claude plugin install"):
         assert command in developer, f"the developer section should document `{command}`"
 
 
@@ -275,16 +361,22 @@ def test_readme_command_detector_catches_commands():
         assert not USER_COMMAND_RE.search(line), line
 
 
-def test_generator_installs_python_with_permission():
+def test_generator_installs_uv_with_permission():
+    """uv is the only thing a user ever installs, and the generator installs it itself, after
+    asking, on any of the three systems. No interpreter hunting and no second route: when uv
+    cannot be installed the generation stops instead of falling back to a system Python."""
     skill = (KIT / "skills" / "course-generator" / "SKILL.md").read_text(encoding="utf-8")
     setup = (KIT / "skills" / "course-generator" / "python-setup.md").read_text(encoding="utf-8")
     assert "python-setup.md" in skill and "after asking permission" in skill
     assert "never types commands" in skill
-    for needle in ("python --version", "python3 --version", "py -3 --version", "uv python install 3.12",
-                   "uv python find 3.12", "winget install", "Do not install anything before a yes",
-                   "not on this session's PATH", "doctor --extras", "setup"):
+    for needle in ("uv --version", "astral.sh/uv/install.ps1", "astral.sh/uv/install.sh", "winget install",
+                   "Do not install anything before a yes", "~/.local/bin/uv",
+                   r"%LOCALAPPDATA%\Microsoft\WinGet\Links\uv.exe",
+                   "uv run --script", "There is no second route", "doctor"):
         assert needle in setup, needle
-    assert "Microsoft Store" in setup, "a placeholder `python` must not count as a working Python"
+    for gone in ("python --version", "python3 --version", "py -3 --version", "Microsoft Store",
+                 "shared environment", "setup --extras"):
+        assert gone not in setup, f"the interpreter search is deleted, not kept: {gone!r}"
 
 
 def test_generator_accepts_a_course_inside_the_material_only_by_choice():
@@ -306,7 +398,20 @@ def test_maintenance_skill_covers_what_the_learner_asks_in_words():
         assert phrase in description, phrase
 
 
-def test_courses_find_python_without_it_on_the_path():
+def test_courses_run_through_uv_and_find_it_off_the_path():
+    """A session that started before uv was installed does not see it on its PATH; the course's
+    instructions name the places an install leaves it instead of hunting for an interpreter.
+    And when the guard hook could not run at all, the model says so rather than carrying on."""
+    from coursechef import deps, scaffold
+    from coursechef.config import normalize_config
+    from coursechef.io import load_yaml
     claude_md = _template("CLAUDE.md")
-    assert "python3" in claude_md and "py -3" in claude_md and "~/.coursechef/venv" in claude_md
+    cfg = normalize_config(load_yaml(KIT / "examples" / "mini-course" / "proposal" / "course.yaml"))
+    ctx = scaffold.build_context(cfg, [])
+    assert ctx["tool"] == "uv run --script tools/study.py"
+    assert ctx["uv_places"] == ", ".join(f"`{p}`" for p in deps.uv_prose_places())
+    assert "runs through uv" in claude_md and "{{uv_places}}" in claude_md
+    for gone in ("python3", "py -3", "~/.coursechef/venv"):
+        assert gone not in claude_md, f"the interpreter fallbacks are deleted: {gone!r}"
+    assert "guards_off" in claude_md, "a guard that could not run must reach the learner"
     assert "Requests about the system, not the studying" in claude_md

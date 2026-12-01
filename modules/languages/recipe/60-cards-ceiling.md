@@ -26,6 +26,6 @@ Before creating a card, check:
 (an agreement, a verb with its pronoun), the card's answer is the whole sentence, not a set of
 gaps, so the learner rebuilds the structure instead of filling isolated slots.
 
-Batch order is the tool's job (`python tools/study.py cards due` defers cards with the same
+Batch order is the tool's job (`uv run --script tools/study.py cards due` defers cards with the same
 answer to another day; a hit after the answer was given away is reviewed as `conditioned`).
 When two cards of a batch give each other away, show the one that is given away first.

@@ -35,18 +35,29 @@ How it shows:
 
 ### 1.2 Minimal installs
 
-Python is the only runtime. The standard library first; when a package is needed it must be
-pip-installable with wheels, declared in one place (`pyproject.toml`, mirrored by
-`core/coursechef/deps.py`), grouped in extras, and installed into one shared virtual environment
-by one command (`study.py setup`). `study.py doctor` reports exactly what is missing and prints
-that command. No Node, no browser plugins or MCP servers in core, no system binaries in the
-required path.
+uv is the only thing a user ever installs. Everything the kit and a generated course run goes
+through it: `uv run --script core/study.py <command>` in the kit and
+`uv run --script tools/study.py <command>` in a course. Each `study.py` carries a PEP 723 inline
+metadata header that pins `requires-python = "==3.12.*"` and the packages that script needs, so
+uv resolves them per run from its cache (measured: 0.11 s warm, 0.70 s cold) and nothing is
+written into the course folder. uv installs Python 3.12 itself when the machine has none.
 
-The learner never runs these commands: the assistant does, after asking in plain words. Python
-itself is the one prerequisite, and when it is missing the generator installs it with the
-learner's permission (uv first, then the system's own installer; see
-`skills/course-generator/python-setup.md` and `pending-decisions.md` §13). uv only bootstraps
-Python; nothing in the kit runs on it.
+The version is a pin, not a floor: with `>=3.12` uv downloads the newest CPython there is
+(measured on a clean Debian container: it fetched 3.15.2), so every machine would run a course
+on an interpreter it was never checked against. `core/coursechef/deps.py` holds the pin
+(`REQUIRES_PYTHON`) and `tests/test_principles.py` keeps every script header and every document
+in step with it.
+
+The standard library first; when a package is needed it must be pip-installable with wheels
+and declared in one place (`pyproject.toml`, mirrored by the script headers and
+`core/coursechef/deps.py`). No Node, no browser plugins or MCP servers in core, no system
+binaries in the required path.
+
+The learner never runs these commands: the assistant does, after asking in plain words. uv is
+the one prerequisite, and when it is missing the generator installs it with the learner's
+permission (see `skills/course-generator/python-setup.md` and `pending-decisions.md` §13). There
+is a single path and no fallback: if uv cannot be installed, the generator stops and says what
+failed. No interpreter hunting, no per-system Python installers, no shared virtual environment.
 
 Why: the earlier courses accumulated installs (a PDF toolkit, speech models, a browser
 automation plugin, Node scripts, an external PDF viewer and audio player). Each was a source of
@@ -112,7 +123,7 @@ translate" rule, a particular book's page offsets) are not modules: they go in t
 | Criteria, thresholds, tags hardcoded in script constants and prose | A method change touched code and several prompts | Data in `course.yaml`; templates render from it |
 | Incidents sent as chat messages, with a fallback list in the state | Lost if the other session was closed; not available in other assistants | An append-only inbox file; a message is only a courtesy notice |
 | Date and weekday obtained with a shell command | Platform-specific | `study.py now` / `brief` |
-| Poppler, an external PDF viewer, Node, a browser plugin | Install friction | pip-only extras, optional |
+| Poppler, an external PDF viewer, Node, a browser plugin | Install friction | uv-resolved packages, optional |
 | Paths and the learner's name inside prompts and scripts | Not reusable | Everything personal in `course.yaml: learner` |
 
 ### 2.4 Lessons from the two fix histories, and where each one lives now
@@ -247,7 +258,7 @@ tools) is made in the kit with a test or eval, then reaches courses through
 
 ## 6. Quality gates
 
-Deterministic tests always (`python -m pytest`), behavioural evals on demand. See `evals.md`.
+Deterministic tests always (`uv run --extra dev -m pytest`), behavioural evals on demand. See `evals.md`.
 
 ## 7. Risks and limits
 

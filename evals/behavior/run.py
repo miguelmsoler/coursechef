@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
+# /// script
+# requires-python = "==3.12.*"
+# dependencies = ["pillow", "pypdf", "pypdfium2", "pyyaml"]
+# ///
 """Run the behavioural evals of the study skills against Claude Code (headless).
 
-    python evals/behavior/run.py --list
-    python evals/behavior/run.py --dry-run                 # build fixtures, validate cases, call no model
-    python evals/behavior/run.py --case "grader-*" --model sonnet
-    python evals/behavior/run.py --tag smoke --max-cost-usd 2
+    uv run --script evals/behavior/run.py --list
+    uv run --script evals/behavior/run.py --dry-run                 # build fixtures, validate cases, call no model
+    uv run --script evals/behavior/run.py --case "grader-*" --model sonnet
+    uv run --script evals/behavior/run.py --tag smoke --max-cost-usd 2
 
 These runs call the model on your account: they are run on demand, never by the test suite.
 Exit codes: 0 all cases passed; 1 a case failed or was invalid; 2 stopped by the cost ceiling.

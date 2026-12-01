@@ -53,17 +53,12 @@ plugin). A permanent install loads the generator's description in every session 
 constant context cost); `--plugin-dir` avoids it. `tests/test_packaging.py` checks that the
 marketplace manifest is valid and points at the plugin.
 
-## 4. The shared Python environment
+## 4. The shared Python environment (voided)
 
-**Situation.** `study.py setup` creates one virtual environment for all courses at
-`~/.coursechef/venv` (outside any course folder, so synced folders never carry thousands of
-package files), and every `study.py` call re-runs itself inside it when it exists. Until
-`setup` is run, the tools use whatever Python runs them, which works if it has PyYAML.
-
-**Options.** A (current default): shared environment, overridable with `COURSECHEF_VENV`.
-B: no environment management; document `pip install` into an existing Python.
-
-**Recommendation.** A. It is what makes "one command fixes it" true on a clean machine.
+Voided by the uv decision (§13): there is no shared environment any more. Each `study.py` carries
+a PEP 723 header with its Python requirement and packages, and `uv run --script` resolves them
+per run from uv's cache, so nothing is written into a course folder and `~/.coursechef/venv` and
+`COURSECHEF_VENV` no longer exist.
 
 ## 5. Speech: text-to-speech, recognition, pronunciation scoring
 
@@ -161,23 +156,30 @@ the guide in its original language and add a translated copy next to it.
 
 **Recommendation.** A: one guide, in the language the learner studies in.
 
-## 13. Installing Python when it is missing (decided)
+## 13. uv is the only install (decided)
 
 **Situation.** The learner uses only the assistant: they do not open a terminal and may not
-know what Python is. The kit needs Python 3.9 or newer; the generator must find it or install
-it, after asking, without the learner typing anything. The assistant cannot type an
-administrator password, and a newly installed program is not on the running session's PATH.
+know what Python is. The assistant cannot type an administrator password, and a newly installed
+program is not on the running session's PATH. Earlier, the generator searched for a Python
+(`python`, `python3`, `py -3`, a shared virtual environment), installed one per operating
+system when missing and kept the kit's packages in a shared environment.
 
-**Options.** A: uv, a per-user installer that downloads official Python builds into the user's
-folder (installed itself with winget on Windows, Homebrew on macOS when present, or its official
-script). B: each system's own way: winget on Windows, Homebrew or the python.org package on
-macOS, the package manager on Linux. C: ask the learner to install Python by hand.
+**Options.** A: uv for everything: it runs each `study.py` from a PEP 723 header and fetches
+Python and packages itself. B: keep the interpreter search and per-system installs (winget,
+Homebrew, python.org, the Linux package manager) with uv as one path among several. C: ask the
+learner to install Python by hand.
 
-**Decision.** A as the primary path, B as fallbacks, C never. uv needs no administrator rights
-or password (the package managers of Linux and the python.org package do), works the same on
-the three systems, prints the interpreter's full path (`uv python find`), and its Python always
-includes `venv` and `pip`, which some Linux system Pythons lack. A pinned minor version (3.12)
-avoids versions too new for the packages' ready-made builds. uv only bootstraps Python; the kit
-never runs on it. When `python` is not on the PATH in later sessions, courses and their hooks
-fall back to `python3`, `py -3` and the shared environment's interpreter. The steps are in
+**Decision.** A; B and C never. uv is the single thing a user installs. Every command is
+`uv run --script core/study.py <command>` in the kit and `uv run --script tools/study.py
+<command>` in a course. The header pins `requires-python = "==3.12.*"` (uv installs 3.12 when the
+machine has no Python) and declares that script's packages. The pin is exact on purpose: a
+floor (`>=3.12`) is not a pin, and uv then fetches the newest CPython there is -- measured on
+a clean Debian container, `>=3.12` downloaded 3.15.2 -- which is not the version a course was
+checked against. The pin lives in `core/coursechef/deps.py` (`REQUIRES_PYTHON`); the script
+headers and the documents are kept in step with it by `tests/test_principles.py`.
+Measured on an Apple-silicon Mac:
+0.11 s warm, 0.70 s cold, 10 ms to install three packages from cache. uv needs no administrator
+rights or password and works the same on the three systems. Single path, no fallback: if uv
+cannot be installed (no network access to its site, a policy that blocks it), the generator
+stops and tells the learner what failed. The steps are in
 `skills/course-generator/python-setup.md`.
