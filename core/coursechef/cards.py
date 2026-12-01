@@ -173,12 +173,15 @@ def order_batch(batch: list[dict]) -> tuple[list[dict], list[dict]]:
     """Order today's batch so that as few cards as possible are taken after something that gives
     their answer away. Deterministic; a batch with no give-away keeps its order.
 
-    Take first what nothing still to come gives away, ties in the base order. When every card
-    left is given away by another one left -- a cycle, which no order can undo -- take the one
-    the fewest give away, which is where the fewest answers leak. The old rules did the opposite
-    on a cycle: they kept the order and let every leak through. Measured over 30 simulated days
-    on a live deck, the difference is 24.1 conditioned hits a month against 2.6: the order, not
-    the way give-aways are judged, is what was keeping cards from ever moving forward.
+    Take first what nothing still to come gives away, ties in the base order, and never take a
+    card right after the one whose answer it shows: the question would follow the answer with
+    nothing in between, and distance between seeing a thing and being asked it is what the whole
+    schedule is made of. When every card left is given away by another one left -- a cycle, which
+    no order can undo -- take the one the fewest give away, which is where the fewest answers
+    leak. The old rules did the opposite on a cycle: they kept the order and let every leak
+    through. Measured over 30 simulated days on a live deck, the difference is 24.1 conditioned
+    hits a month against 2.6: the order, not the way give-aways are judged, is what was keeping
+    cards from ever moving forward.
 
     Returns (ordered batch, conflicts). `mutual` (each shows the other's answer) is worth
     rewriting, one of the two getting another sentence with the learner's approval, and `one_way`
@@ -203,7 +206,12 @@ def order_batch(batch: list[dict]) -> tuple[list[dict], list[dict]]:
         # what taking k now would expose: the cards still to come whose answer k shows
         leaks = {k: sum(1 for p in left if (k, p) in gives) for k in left}
         fewest = min(leaks.values())
-        pick = next(k for k in left if leaks[k] == fewest)        # ties: the base order
+        tied = [k for k in left if leaks[k] == fewest]            # ties keep the base order
+        # ... except that a card is not taken right after the one whose answer it shows: the
+        # question would follow the answer with nothing in between. Distance between seeing a
+        # thing and being asked it is what the whole schedule is made of; here it costs a swap.
+        apart = [k for k in tied if not order or (k, order[-1]) not in gives]
+        pick = (apart or tied)[0]
         order.append(pick)
         left.remove(pick)
     place = {k: pos for pos, k in enumerate(order)}

@@ -182,15 +182,19 @@ def test_two_cycles_expose_one_card_each_and_no_more():
     assert [x["cards"] for x in conflicts if x["kind"] == "exposed"] == [["C001", "C002"], ["C003", "C004"]]
 
 
-def test_a_one_way_give_away_is_undone_by_the_order_and_nothing_stays_exposed():
-    """The whole point of ordering: what can be arranged away leaves no conditioned hit behind.
-    The old rules also wanted a card in between; that bought nothing and is gone."""
+def test_a_one_way_give_away_is_undone_and_the_two_are_kept_apart():
+    """Two things, in this order. No conditioned hit: the given-away card is reached first. And
+    not right before the card that shows its answer either, when the batch has room for someone
+    in between -- the question would follow the answer with nothing between them, and distance
+    between seeing a thing and being asked it is what the whole schedule is made of. Counting
+    leaks alone satisfies the first and loses the second: measured against four batches a sibling
+    course had ordered by hand, three of its four one-way pairs came back adjacent."""
     batch = [c("C001", "the ___ sat on the mat", "cat"), c("C002", "a ___ sat down", "mat"),
              c("C003", "birds ___", "fly")]
     ordered, conflicts = cards_mod.order_batch(batch)
-    assert ids(ordered) == ["C002", "C001", "C003"]
+    assert ids(ordered) == ["C002", "C003", "C001"]
     assert [x["kind"] for x in conflicts] == ["one_way"]          # reported, but not exposed
-    assert ids(cards_mod.order_batch(batch[:2])[0]) == ["C002", "C001"]
+    assert ids(cards_mod.order_batch(batch[:2])[0]) == ["C002", "C001"]   # no room: right after
 
 
 def test_give_away_compares_whole_words_and_keeps_their_marks():
