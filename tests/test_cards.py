@@ -151,6 +151,17 @@ def test_batch_without_conflicts_keeps_its_order():
     assert ids(ordered) == ["C001", "C002", "C003"] and conflicts == []
 
 
+def test_two_cards_with_one_answer_are_reported_even_when_neither_shows_the_other():
+    """`due` keeps the second of them for tomorrow, so they never meet in a batch it built. A
+    batch put together by hand does not go through `due`, and then nothing said so at all: no
+    card shows the other's answer, the give-away graph is empty, and the batch looked clean."""
+    batch = [c("C001", "Sparta est ___ Graecum", "oppidum"), c("C002", "Roma est ___ magnum", "oppidum"),
+             c("C003", "birds ___", "fly")]
+    ordered, conflicts = cards_mod.order_batch(batch)
+    assert ids(ordered) == ["C001", "C002", "C003"]               # no order helps; it is reported
+    assert conflicts == [{"kind": "same_answer", "cards": ["C001", "C002"]}]
+
+
 def test_a_cycle_exposes_one_card_and_says_which():
     batch = [c("C001", "one ___ here", "zeta"), c("C002", "the ___ is near Alpha", "river"),
              c("C003", "the beta ___", "gamma"), c("C004", "a River ___ flows", "alpha")]

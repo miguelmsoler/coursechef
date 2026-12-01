@@ -184,11 +184,20 @@ def order_batch(batch: list[dict]) -> tuple[list[dict], list[dict]]:
     rewriting, one of the two getting another sentence with the learner's approval, and `one_way`
     says who shows whom. `exposed` names the pairs the order could not undo, the given-away card
     second: a hit on that card is a conditioned hit, and nobody has to remember why.
+
+    `same_answer` names two cards of this batch that answer the same thing. `due` keeps the
+    second of them for tomorrow and they never meet here, but a batch put together by hand does
+    not go through `due`, and then nothing at all said so: no card shows the other's answer, so
+    the give-away graph is empty and the batch looked clean. An order can do nothing about it --
+    it is reported, not arranged away.
     """
     n = len(batch)
     gives = {(i, j) for i in range(n) for j in range(n) if i != j and gives_away(batch[i], batch[j])}
+    keys = [answer_key(card) for card in batch]
+    twins = [{"kind": "same_answer", "cards": [batch[i]["card"], batch[j]["card"]]}
+             for i in range(n) for j in range(i + 1, n) if keys[i] and keys[i] == keys[j]]
     if not gives:
-        return list(batch), []
+        return list(batch), twins
     left, order = list(range(n)), []
     while left:
         # what taking k now would expose: the cards still to come whose answer k shows
@@ -204,7 +213,7 @@ def order_batch(batch: list[dict]) -> tuple[list[dict], list[dict]]:
     conflicts = [{"kind": "mutual", "cards": [batch[i]["card"], batch[j]["card"]]} for i, j in mutual]
     conflicts += [{"kind": "one_way", "cards": [batch[i]["card"], batch[j]["card"]]} for i, j in one_way]
     conflicts += [{"kind": "exposed", "cards": [batch[i]["card"], batch[j]["card"]]} for i, j in exposed]
-    return [batch[k] for k in order], conflicts
+    return [batch[k] for k in order], conflicts + twins
 
 
 def creation_checks(candidate: dict, active: list[dict]) -> dict:

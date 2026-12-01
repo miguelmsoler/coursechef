@@ -161,7 +161,9 @@ Reviewing:
    propose another sentence for one of the two, changed only with the learner's approval.
    An `exposed` entry names a pair no order could separate: the second card of the pair is
    reached after its answer has been shown, so a hit on it is a conditioned hit (point 4) and you
-   do not have to remember why.
+   do not have to remember why. A `same_answer` entry names two cards of the batch that answer
+   the same thing; `cards due` keeps the second for tomorrow, so it only turns up in a batch you
+   put together yourself, and no order can help with it.
 2. Show **one prompt at a time**. After the learner answers, run `{{tool}} cards answer ID`,
    compare, write the verdict with a short reason (feedback first), then record it:
    `{{tool}} cards review ID pass|fail|conditioned`.
