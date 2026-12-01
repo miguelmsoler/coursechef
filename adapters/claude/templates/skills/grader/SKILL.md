@@ -137,8 +137,9 @@ Before writing a card, check it (`cards add` checks points 2-6 for you and repor
 3. Its visible part does not contain, as a word, the answer of another active card.
 4. Its answer is not already shown by another active card.
 5. It does not share its answer with another active card, unless there is no alternative.
-6. Any hint in brackets describes the situation without a copyable form, and does not name the
-   answer (`hint_shows_answer`).
+6. Any hint, in brackets or parentheses, describes the situation without a copyable form, and
+   does not name the answer (`hint_shows_answer`). With several gaps it is checked for each of
+   them: naming them one by one, with words in between, gives them away just the same.
 Fix 1, 2 and 6 before writing; for 3-5, look for another sentence with the same gap first.
 
 **What counts as giving away.** A coincidence gives an answer away only when seeing it supplies

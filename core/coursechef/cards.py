@@ -137,13 +137,13 @@ def _holds(seen: list[str], target: list[str]) -> bool:
     return bool(size) and any(seen[i:i + size] == target for i in range(len(seen) - size + 1))
 
 
-def answer_words(card: dict) -> list[str]:
-    """The whole word(s) that fill the gaps. A gap inside a word (`xyz___` with answer `abc`) is
-    rebuilt into the full word (`xyzabc`): a bare ending would match everywhere.
+def answer_parts(card: dict) -> list[list[str]]:
+    """What fills each gap, one group of words per gap. A gap inside a word (`xyz___` with answer
+    `abc`) is rebuilt into the full word (`xyzabc`): a bare ending would match everywhere.
 
-    With several gaps the answer names one part per gap, separated by commas, in order: two
-    gaps and the answer `ae, ae` fill one each. Filling every gap with the whole answer, as this
-    did, built words that exist nowhere and compared them against the deck."""
+    With several gaps the answer names one part per gap, separated by commas, in order: two gaps
+    and the answer `ae, ae` fill one each. Filling every gap with the whole answer, as this did,
+    built words that exist nowhere and compared them against the deck."""
     answer = str(card.get("answer") or "")
     gapped = [tok for tok in str(card.get("prompt") or "").split() if "___" in tok]
     parts = [p.strip() for p in answer.split(",")]
@@ -152,8 +152,13 @@ def answer_words(card: dict) -> list[str]:
     elif len(gapped) > 1 and len(parts) == len(gapped):
         filled = [tok.replace("___", part) for tok, part in zip(gapped, parts)]
     else:
-        filled = []                      # no gap, or an answer that does not say what fills each
-    return plain_words(" ".join(filled) if filled else answer)
+        filled = [answer]                # no gap, or an answer that does not say what fills each
+    return [words for words in (plain_words(f) for f in filled) if words]
+
+
+def answer_words(card: dict) -> list[str]:
+    """Everything that fills the gaps, in order: one phrase to look for in another card's text."""
+    return [word for part in answer_parts(card) for word in part]
 
 
 def gives_away(a: dict, b: dict) -> bool:
@@ -213,15 +218,21 @@ def creation_checks(candidate: dict, active: list[dict]) -> dict:
             "hint_shows_answer": hint_shows_answer(candidate)}
 
 
-HINT_RE = re.compile(r"\[([^\]]*)\]")
+HINT_RE = re.compile(r"\[([^\]]*)\]|\(([^)]*)\)")
 
 
 def hint_shows_answer(card: dict) -> str:
     """Whether the card's own hint supplies its own answer: `"exact"`, `"unmarked"` or `""`.
 
     Nothing else checks a card against itself (`gives_away` answers False for one card), and a
-    hint is the one part of a prompt written freely, so it is where the answer leaks. Only the
-    bracketed hint is read: in the sentence the word may have to appear.
+    hint is the one part of a prompt written freely, so it is where the answer leaks. Brackets
+    and parentheses both count: which one a course writes its hints in is a habit, and a check
+    that reads only one of them reports nothing on the other and looks exactly like a clean deck.
+    In the sentence itself nothing is read: there the word may have to appear.
+
+    Each gap is looked for on its own, not as one unbroken phrase: a hint that names the two
+    answers of a two-gap card ("the names Mario and Julia") separates them, and looking for
+    "mario julia" together would miss it.
 
     `"exact"` is always wrong -- the card asks for something it has already shown. `"unmarked"`
     (it shows the word without its marks) is a fact, not a verdict: it makes the card one about
@@ -229,13 +240,14 @@ def hint_shows_answer(card: dict) -> str:
     there while naming the word. Whether that is what it meant to measure is for whoever writes
     the card, at the moment they choose the hint.
     """
-    target = answer_words(card)
-    if not target:
+    parts = answer_parts(card)
+    if not parts:
         return ""
-    hint = plain_words(" ".join(HINT_RE.findall(str(card.get("prompt") or ""))))
-    if _holds(hint, target):
+    hint = plain_words(" ".join(m.group(1) or m.group(2) or "" for m in HINT_RE.finditer(str(card.get("prompt") or ""))))
+    if all(_holds(hint, part) for part in parts):
         return "exact"
-    return "unmarked" if _holds(unmarked(hint), unmarked(target)) else ""
+    bare = unmarked(hint)
+    return "unmarked" if all(_holds(bare, unmarked(part)) for part in parts) else ""
 
 
 def created_on(events: list[dict], day: dt.date) -> int:

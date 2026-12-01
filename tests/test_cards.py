@@ -229,6 +229,23 @@ def test_a_card_is_checked_against_its_own_hint():
     assert cards_mod.hint_shows_answer(c("C004", "the cat ___ [a verb]", "sat")) == ""   # the sentence may say it
 
 
+def test_a_hint_is_found_whichever_way_the_course_writes_it():
+    """Which delimiter a course puts its hints in is a habit, not a rule, and a check that reads
+    only one of them reports nothing on a deck written the other way -- which looks exactly like
+    a clean deck. Run against a real deck of 37 cards, reading only brackets found none of its
+    five cards that name their own answer."""
+    assert cards_mod.hint_shows_answer(c("C001", "ele e muito ___ (a palavra moderno)", "moderno")) == "exact"
+    assert cards_mod.hint_shows_answer(c("C002", "the ___ sat [the cat of the house]", "cat")) == "exact"
+
+
+def test_a_hint_that_names_the_answers_of_several_gaps_apart_is_found():
+    """With several gaps the hint names them one by one, with words in between: looking for them
+    as one unbroken phrase missed the case the check exists for."""
+    card = c("C001", "___ e ___ sao brasileiros (os nomes Mario e Julia)", "M\u00e1rio, J\u00falia")
+    assert cards_mod.hint_shows_answer(card) == "unmarked"      # named, though without their marks
+    assert cards_mod.answer_parts(card) == [["m\u00e1rio"], ["j\u00falia"]]
+
+
 def test_cli_due_reports_conflicts_and_add_checks_new_cards(course, run, clock):
     run("plan", "propose", "--write")
     _, out = run("cards", "add", data=[{"prompt": "the ___ sat on the mat", "answer": "cat", "origin": "ex 1"},
