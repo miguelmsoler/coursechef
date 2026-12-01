@@ -238,6 +238,18 @@ def test_a_hint_is_found_whichever_way_the_course_writes_it():
     assert cards_mod.hint_shows_answer(c("C002", "the ___ sat [the cat of the house]", "cat")) == "exact"
 
 
+def test_a_hint_is_read_whole_even_when_it_holds_marks_of_its_own():
+    """Reading too little is this check's failure mode and it never announces itself. Stopping at
+    the first closing mark read a hint up to its own parenthesis and dropped the rest, where the
+    answer may well be. Quotation marks inside a hint are the common case; a nested parenthesis
+    is the one that was silently truncated."""
+    quoted = c("C001", "Estne vera? ___! (un \u00absi, seguro\u00bb enf\u00e1tico, con su macr\u00f3n)", "n\u014dn")
+    assert cards_mod.hint_shows_answer(quoted) == ""                  # it describes, it does not name
+    nested = c("C002", "the ___ sat [a pet (a small one): cat]", "cat")
+    assert cards_mod.hint_shows_answer(nested) == "exact"
+    assert cards_mod.hints("Sparta est ___ Graecum.") == ""           # a card may have no hint at all
+
+
 def test_a_hint_that_names_the_answers_of_several_gaps_apart_is_found():
     """With several gaps the hint names them one by one, with words in between: looking for them
     as one unbroken phrase missed the case the check exists for."""

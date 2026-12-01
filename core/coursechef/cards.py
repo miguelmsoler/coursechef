@@ -218,7 +218,30 @@ def creation_checks(candidate: dict, active: list[dict]) -> dict:
             "hint_shows_answer": hint_shows_answer(candidate)}
 
 
-HINT_RE = re.compile(r"\[([^\]]*)\]|\(([^)]*)\)")
+CLOSES = {"[": "]", "(": ")"}
+
+
+def hints(prompt: str) -> str:
+    """What the hints of a prompt say, brackets and parentheses alike, nesting included.
+
+    Depth is counted rather than matched by a pattern, which stopped at the first closing mark:
+    a hint holding a parenthesis of its own was read up to it and the rest -- where the answer
+    may well be -- was dropped without a word. Reading too little is this check's failure mode,
+    and it never announces itself."""
+    out, depth, opener = [], 0, ""
+    for ch in str(prompt or ""):
+        if depth == 0 and ch in CLOSES:
+            depth, opener = 1, ch
+        elif depth:
+            if ch == opener:
+                depth += 1
+            elif ch == CLOSES[opener]:
+                depth -= 1
+            if depth:
+                out.append(ch)
+            else:
+                out.append(" ")
+    return "".join(out)
 
 
 def hint_shows_answer(card: dict) -> str:
@@ -226,9 +249,10 @@ def hint_shows_answer(card: dict) -> str:
 
     Nothing else checks a card against itself (`gives_away` answers False for one card), and a
     hint is the one part of a prompt written freely, so it is where the answer leaks. Brackets
-    and parentheses both count: which one a course writes its hints in is a habit, and a check
-    that reads only one of them reports nothing on the other and looks exactly like a clean deck.
-    In the sentence itself nothing is read: there the word may have to appear.
+    and parentheses both count, and so does whatever they hold (see `hints`): which one a course
+    writes its hints in is a habit, and a check that reads only one of them reports nothing on
+    the other and looks exactly like a clean deck. In the sentence itself nothing is read: there
+    the word may have to appear.
 
     Each gap is looked for on its own, not as one unbroken phrase: a hint that names the two
     answers of a two-gap card ("the names Mario and Julia") separates them, and looking for
@@ -243,7 +267,7 @@ def hint_shows_answer(card: dict) -> str:
     parts = answer_parts(card)
     if not parts:
         return ""
-    hint = plain_words(" ".join(m.group(1) or m.group(2) or "" for m in HINT_RE.finditer(str(card.get("prompt") or ""))))
+    hint = plain_words(hints(str(card.get("prompt") or "")))
     if all(_holds(hint, part) for part in parts):
         return "exact"
     bare = unmarked(hint)
