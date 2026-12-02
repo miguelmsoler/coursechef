@@ -4,14 +4,18 @@ A card exists because the learner got something wrong (`card` event) and its
 schedule is the deterministic replay of its `review` events. There is no card
 file to keep in sync: `progress/cards.md` is a generated view.
 Why failures only, why full prompts, why fixed intervals: docs/principles.md.
+
+Only the standard library, on purpose. A generated course cannot import from the kit: the
+course folder travels between machines and the kit does not, so a course that needs this
+logic keeps a copy of this file and pins it by hash. An import from the rest of the kit
+would force whoever copies it to edit it, and an edited copy cannot be checked against
+anything: it drifts in silence. A test keeps this file importing nothing of ours.
 """
 from __future__ import annotations
 
 import datetime as dt
 import re
 import unicodedata
-
-from .io import StudyError
 
 SEVERITY_ORDER = {"severe": 0, "minor": 1, "notation": 2}
 
@@ -329,7 +333,7 @@ def select_new(candidates: list[dict], already_today: int, cap: int) -> tuple[li
     """Apply the daily creation cap: severe first, then minor, then notation.
     Returns (accepted, skipped). Skipped failures stay in the event log only."""
     if not isinstance(candidates, list):
-        raise StudyError("expected a list of card candidates")
+        raise TypeError("expected a list of card candidates")
     ordered = sorted(enumerate(candidates),
                      key=lambda p: (SEVERITY_ORDER.get(p[1].get("severity", "severe"), 0), p[0]))
     room = max(0, cap - already_today)

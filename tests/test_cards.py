@@ -293,3 +293,20 @@ def test_cli_due_reports_conflicts_and_add_checks_new_cards(course, run, clock):
     due = as_json(out)
     assert [x["card"] for x in due["today"]] == ["C002", "C001"]
     assert due["conflicts"] == [{"kind": "one_way", "cards": ["C001", "C002"]}]
+
+
+def test_cards_imports_only_the_standard_library():
+    """A generated course cannot import from the kit: its folder travels between machines and the
+    kit does not. A course that needs this logic therefore keeps a copy of the file and pins it by
+    hash, which only works while the copy needs no editing. One import of ours would break that:
+    the copy would have to be changed, and a changed copy cannot be compared with anything."""
+    import ast
+    import pathlib
+    source = pathlib.Path(cards_mod.__file__).read_text(encoding="utf-8")
+    ours = []
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.ImportFrom) and (node.level or (node.module or "").startswith("coursechef")):
+            ours.append(node.module or ".")
+        if isinstance(node, ast.Import):
+            ours += [n.name for n in node.names if n.name.split(".")[0] == "coursechef"]
+    assert ours == [], f"cards.py imports from the kit: {ours}"
