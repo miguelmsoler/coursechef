@@ -224,6 +224,23 @@ def test_server_serves_the_page_and_ranges_and_records_events(server, tmp_path):
     assert media.running_server(tmp_path / "scratch")["ping"]["version"] == 2
 
 
+def test_the_page_can_be_opened_without_starting_the_sound(tmp_path):
+    """In one turn the tools run before the reply text, so a player that starts by itself is heard
+    before the learner reads what it is for: an unknown page, already making noise. Opened paused,
+    the warning and the page fit in the same turn and pressing play stays with the learner."""
+    f = audio_file(tmp_path, "x.ogg")
+    tracks = media.make_tracks([{"file": str(f), "start": 0, "end": None}])
+    assert config(media.player_page(tracks, ["s"]))["autostart"] is True          # unchanged default
+    assert config(media.player_page(tracks, ["s"], paused=True))["autostart"] is False
+
+    import pathlib
+    opened = []
+    page = media.play([{"file": str(f)}], tmp_path / "scratch", paused=True, use_server=False,
+                      opener=lambda url: opened.append(url) or True)
+    assert page["backend"] == "browser-file" and opened
+    assert config(pathlib.Path(page["page"]).read_text(encoding="utf-8"))["autostart"] is False
+
+
 def test_a_server_of_another_build_is_not_reused(server, tmp_path):
     """A server outlives the command that started it. When the kit's player is fixed while one is
     still running, the running one goes on serving the page it was born with, and the reader sees
@@ -339,6 +356,11 @@ def test_open_pdf_selection(tmp_path, monkeypatch):
     result = media.open_pdf(f, 5, tmp_path, viewer=["no-such-viewer-xyz", "{file}"], launcher=launched.append,
                             opener=lambda u: opened.append(u) or True)
     assert result["backend"] == "browser-pdf" and opened[-1].endswith("#page=5") and result["notes"]
+    # The page asked for is a request the browser's own viewer may ignore, and nothing here can
+    # see the screen. Reporting a clean success would leave the learner to notice, mid-lesson,
+    # that the book opened at the cover, so the result carries the doubt and the page number.
+    assert result["page"] == 5 and "5" in result["say"]
+    assert any("may ignore" in n for n in result["notes"])
     monkeypatch.setattr(media, "page_image", lambda file, page, out, dpi=150: {"file": str(out)})
     result = media.open_pdf(f, 5, tmp_path / "scratch", opener=lambda u: u.endswith(".html"))
     assert result["backend"] == "browser-image" and result["page"].endswith(media.PDF_PAGE_FILE)

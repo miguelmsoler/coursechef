@@ -633,7 +633,7 @@ def cmd_media(a, course):
             elif a.start or a.end:
                 raise media.MediaError("--start and --end go with one file; give a list's segments in --list")
             result = media.play(items, folder, a.mode, a.bare, a.loop, a.speed, _media_labels(m), m.language,
-                                a.wait, use_server=not a.no_server)
+                                a.wait, use_server=not a.no_server, paused=a.paused)
         elif a.action == "pdf":
             viewer = (target.config.get("media") or {}).get("pdf_viewer") if target is not None else None
             result = media.open_pdf(a.file, a.page, folder, viewer, _media_labels(m), m.language)
@@ -918,6 +918,8 @@ def build_parser() -> argparse.ArgumentParser:
     x.add_argument("--bare", action="store_true", help="only the player and item numbers: no names or titles")
     x.add_argument("--loop", action="store_true")
     x.add_argument("--speed", type=float, default=1.0)
+    x.add_argument("--paused", action="store_true",
+                   help="open the page without starting the sound: in one turn the tools run before the reply, so tell the learner what it is and let them press play")
     x.add_argument("--wait", type=float, default=8.0, help="seconds to wait for the browser's confirmation")
     x.add_argument("--no-server", action="store_true", help="a local page only; its start cannot be confirmed")
     x = add("pdf", "show a PDF page: the course's viewer (media.pdf_viewer), else the browser, else an image", g)

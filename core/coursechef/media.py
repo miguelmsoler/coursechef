@@ -284,7 +284,7 @@ setVolume(saved);
 if (CFG.state) setInterval(() => {
   fetch(CFG.state).then(r => r.json()).then(s => { if (s.version !== CFG.version) location.reload(); }).catch(() => {});
 }, CFG.poll);
-load(0, true);
+load(0, CFG.autostart);
 post("page_loaded");
 """
 
@@ -296,7 +296,8 @@ def _js_config(cfg: dict) -> str:
 
 def player_page(tracks: list[dict], sources: list[str], mode: str = "practice", bare: bool = False,
                 loop: bool = False, speed: float = 1.0, labels: dict | None = None, language: str = "en",
-                events_url: str | None = None, state_url: str | None = None, version: int = 0) -> str:
+                events_url: str | None = None, state_url: str | None = None, version: int = 0,
+                paused: bool = False) -> str:
     """The HTML of the player. `sources[k]` is the address of track k (a server path or a
     file: URI). Names and labels are escaped for HTML; values for the script travel as JSON."""
     if mode not in MODES:
@@ -309,7 +310,8 @@ def player_page(tracks: list[dict], sources: list[str], mode: str = "practice", 
                     "name": "" if bare else t["name"], "label": "" if bare else t["label"]}
                    for t, src in zip(tracks, sources)]
     cfg = {"tracks": page_tracks, "labels": lab, "mode": mode, "rate": rate, "speeds": SPEEDS, "step": STEP_S,
-           "events": events_url, "state": state_url, "poll": POLL_MS, "version": version}
+           "events": events_url, "state": state_url, "poll": POLL_MS, "version": version,
+           "autostart": not paused}
     script = PAGE_SCRIPT.replace("__CONFIG__", _js_config(cfg))
     e = html.escape
     name = tracks[0]["name"] if len(tracks) == 1 else f"{tracks[0]['name']} ... ({len(tracks)})"
@@ -540,7 +542,7 @@ class MediaServer:
                            loop=self.spec.get("loop", False), speed=self.spec.get("speed", 1.0),
                            labels=self.spec.get("labels"), language=self.spec.get("language", "en"),
                            events_url=f"/{self.token}/event", state_url=f"/{self.token}/state",
-                           version=self.version)
+                           version=self.version, paused=self.spec.get("paused", False))
 
     def load(self, spec: dict) -> None:
         with self.lock:
@@ -686,14 +688,27 @@ def summarize(status: dict | None, version) -> dict:
 
 def play(items: list, folder: Path, mode: str = "practice", bare: bool = False, loop: bool = False,
          speed: float = 1.0, labels: dict | None = None, language: str = "en", wait_s: float = 8.0,
-         use_server: bool = True, opener=webbrowser.open) -> dict:
-    """Open the player for these items and report whether the browser confirmed it started."""
+         use_server: bool = True, opener=webbrowser.open, paused: bool = False) -> dict:
+    """Open the player for these items and report whether the browser confirmed it started.
+
+    `paused` opens the page without starting the sound. In one turn the tools run before the
+    reply text, so a player that starts by itself is heard before the learner reads what it is
+    for: they meet an unknown page already making noise. Opened paused, the warning and the page
+    fit in the same turn and pressing play stays with the learner. What is waited for changes
+    with it: a paused page can only confirm that it loaded.
+
+    It is also the only state an instruction can count on. Whether a browser starts the sound by
+    itself is not decided the same way every time: the same command, same arguments, same
+    machine, five minutes apart, came back `playing` once and `waiting_for_play` the next. So
+    neither "say it is about to play" nor "say nothing, it is already playing" is a rule that
+    holds, and the only way to write one is to take the decision away from the browser."""
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     tracks = make_tracks(items)
     spec = {"tracks": tracks, "mode": mode, "bare": bare, "loop": loop, "speed": speed,
-            "labels": labels or {}, "language": language}
+            "labels": labels or {}, "language": language, "paused": paused}
     player_page(tracks, ["x"] * len(tracks), mode=mode, labels=labels)   # validate before anything opens
+    done = ("waiting_for_play", "playing", "error") if paused else ("playing", "error")
     info = (running_server(folder) or start_server(folder)) if use_server else None
     if info:
         try:
@@ -706,14 +721,16 @@ def play(items: list, folder: Path, mode: str = "practice", bare: bool = False, 
             deadline = time.monotonic() + wait_s
             while True:
                 found = summarize(_read_json(folder / STATUS_FILE), version)
-                if found["state"] in ("playing", "error") or time.monotonic() >= deadline:
+                if found["state"] in done or time.monotonic() >= deadline:
                     break
                 time.sleep(0.25)
             result.update(found)
             result["say"] = {"playing": "the learner's browser is playing it",
                              "error": "the browser could not play a file: see errors",
-                             "waiting_for_play": "the page is open but the browser did not start the sound by "
-                                                 "itself: tell the learner to press play on the page",
+                             "waiting_for_play": ("the page is open and waiting: tell the learner to press play"
+                                                  if paused else
+                                                  "the page is open but the browser did not start the sound by "
+                                                  "itself: tell the learner to press play on the page"),
                              "not_confirmed": "no sign from the browser yet: ask the learner whether a page "
                                               "opened; `media status` checks again"}[found["state"]]
             return result
@@ -722,7 +739,7 @@ def play(items: list, folder: Path, mode: str = "practice", bare: bool = False, 
         except Exception:
             pass   # the server stopped answering: the local page below still works
     page = player_page(tracks, [Path(t["file"]).as_uri() for t in tracks], mode=mode, bare=bare, loop=loop,
-                       speed=speed, labels=labels, language=language)
+                       speed=speed, labels=labels, language=language, paused=paused)
     target = folder / PAGE_FILE
     target.write_text(page, encoding="utf-8", newline="\n")
     if not opener(target.resolve().as_uri()):
@@ -827,7 +844,16 @@ def open_pdf(file, page: int, folder: Path, viewer: list | None = None, labels: 
         notes.append(f"the configured viewer {program!r} was not found; the browser was used")
         kind, target = pdf_route(path, page)
     if opener(target):
-        return {"backend": "browser-pdf", "url": target, "notes": notes}
+        # `#page=N` is a request, not a guarantee: a browser's own viewer may ignore it and show
+        # the cover. Nothing here can see which page ended up on screen, and reporting a clean
+        # success for something that was not verified moves the detection to the learner, in the
+        # middle of a lesson. So the uncertainty travels with the result. `media page-image`
+        # renders the page itself when being sure matters more than reading on from there.
+        notes.append("the browser's own viewer may ignore the page that was asked for and open the "
+                     "first page instead; nothing here can tell which one is on screen")
+        return {"backend": "browser-pdf", "url": target, "page": page, "notes": notes,
+                "say": f"tell the learner which page to go to ({page}): the browser may have opened "
+                       f"the book at the beginning"}
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     image = page_image(path, page, folder / "pdf-page.png")
@@ -860,6 +886,8 @@ def main(argv: list[str] | None = None) -> int:
     x.add_argument("--speed", type=float, default=1.0)
     x.add_argument("--labels", help="a JSON file with the page's strings in the learner's language")
     x.add_argument("--language", default="en")
+    x.add_argument("--paused", action="store_true",
+                   help="open the page without starting the sound: in one turn the tools run before the reply, so tell the learner what it is and let them press play")
     x.add_argument("--wait", type=float, default=8.0, help="seconds to wait for the browser's confirmation")
     x.add_argument("--no-server", action="store_true", help="write a local page; its start cannot be confirmed")
     x.add_argument("--dir", help="scratch folder for pages and status (default: the system temp folder)")
@@ -888,6 +916,7 @@ def main(argv: list[str] | None = None) -> int:
                 raise MediaError("--start and --end go with one file; give a list's segments in the --list file")
             labels = _read_json(Path(a.labels)) if a.labels else None
             result = play(items, folder, a.mode, a.bare, a.loop, a.speed, labels, a.language, a.wait,
+                          paused=a.paused,
                           use_server=not a.no_server)
         elif a.command == "pdf":
             result = open_pdf(a.file, a.page, folder, json.loads(a.viewer) if a.viewer else None)

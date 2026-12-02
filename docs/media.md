@@ -10,6 +10,7 @@ page images), which a course can also copy and run alone (`uv run --script media
 | Command | What it does |
 | --- | --- |
 | `study.py media play FILE --start 1:32 --end 95` | one file or a segment of it; `--end` omitted: to the end of the track |
+| `study.py media play FILE --paused` | opens the page without starting the sound: tools run before the reply text, so a player that starts by itself is heard before the learner reads what it is for, and whether it starts is not decided the same way twice |
 | `study.py media play A.mp3 B.mp3 C.mp3` | a numbered list (a dictation of N sentences, each its own file) |
 | `study.py media play --list LIST.json` | a list with segments and labels: `[{file, start, end, label}]`, or one file per line |
 | `--mode practice` (default) / `--mode listen` | practice: each item stops at its end and says so, speed and loop available; listen: straight through at normal speed, the next item starts by itself, nothing altered |
@@ -69,9 +70,16 @@ recording later (the browser would send the audio to it); it does not record.
 
 1. A viewer named in `course.yaml` (`media: {pdf_viewer: [program, args...]}`, with `{file}` and
    `{page}` in the arguments; a viewer that can reuse its window takes that flag there).
-2. Otherwise the browser, at the page: `file:///.../book.pdf#page=N`.
+2. Otherwise the browser, at the page: `file:///.../book.pdf#page=N`. `#page=N` is a request and
+   not a guarantee: a browser's built-in viewer may ignore it and show the first page, and
+   nothing here can see which page ended up on screen. So this route never reports a clean
+   success: the result carries the page number and a note saying the page may have been ignored,
+   and the session tells the learner which page to go to. Reporting success for something that
+   was not verified only moves the detection to the learner, in the middle of a lesson.
 3. If no browser opens: the page rendered to a PNG inside a local page (`pdf-page.html`, the same
-   file each time).
+   file each time). `media page-image` takes this route on purpose: it renders the page asked
+   for, so it lands on it by construction. What it costs is reading on from there, which is why
+   it is not the default for a book someone is reading through.
 
 ## Manual tests
 

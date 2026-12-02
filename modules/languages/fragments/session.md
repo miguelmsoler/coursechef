@@ -1,8 +1,12 @@
 ### Languages: audio steps
 
 - Listening steps give the exact file and segment and open the browser player:
-  `{{tool}} media play FILE --start S --end E`. The first time, say in one line that the page has
-  its own buttons (pause, back 5 s, replay, slower/faster, loop). Three cases:
+  `{{tool}} media play FILE --start S --end E --paused`. The first time, say in one line that the
+  page has its own buttons (pause, back 5 s, replay, slower/faster, loop). `--paused` opens the
+  page without starting the sound, and it is not optional: tools run before the reply text, so a
+  player that starts by itself is heard before the learner has read what it is for, and the first
+  thing they meet is an unknown page already making noise. With it, the warning and the page
+  arrive together and pressing play is theirs. Three cases:
   a **verified segment** of the index: play it, starting about 2 seconds early; **only the whole
   track** is known: play it and say where to stop (the first words of the last line); **no
   audio** for that text: the learner reads it aloud.
