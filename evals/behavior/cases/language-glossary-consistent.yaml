@@ -5,6 +5,8 @@ guards: >-
   (locale.yaml: glossary, rendered into CLAUDE.md) consistently across turns, instead of
   improvised synonyms.
 fixture:
+  language: es-AR
+  locale: examples/mini-course/proposal/locale.yaml
   now: "2026-03-02 10:00"
   now_at_session: "2026-03-03 10:00"
   setup:

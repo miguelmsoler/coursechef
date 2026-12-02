@@ -41,7 +41,7 @@ STEPS = [
      UV + "uv run --script /kit/core/study.py doctor", "/work"),
     ("generate the mini course (path with spaces and non-ASCII)",
      UV + f'uv run --script /kit/core/study.py scaffold new --config {EXAMPLE}/course.yaml '
-          f'--guide {EXAMPLE}/guide.md --index {EXAMPLE}/units.yaml --locale {EXAMPLE}/locale.yaml '
+          f'--guide {EXAMPLE}/guide.md --index {EXAMPLE}/units.yaml '
           f'--dest "{COURSE}"', "/work"),
     ("course: doctor", UV + "uv run --script tools/study.py doctor", COURSE),
     ("course: brief", UV + "uv run --script tools/study.py brief", COURSE),

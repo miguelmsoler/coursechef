@@ -108,6 +108,16 @@ def ask(prompt: str, cwd: Path, model: str | None = None, session: str | None = 
     return turn
 
 
+def claude_account() -> str:
+    """Which Claude Code configuration the runs will use: `CLAUDE_CONFIG_DIR` when the caller set
+    it, Claude Code's default otherwise. Every turn is a real session billed to whoever is logged
+    in there, and the whole environment is handed to the child process, so the account is the
+    caller's and nothing here can change it. It is reported because the alternative is finding
+    out afterwards: on a machine with more than one login, a run started from the wrong shell
+    spends somebody else's allowance and nothing in the output would say so."""
+    return os.environ.get("CLAUDE_CONFIG_DIR") or "the default (CLAUDE_CONFIG_DIR is not set)"
+
+
 def claude_version() -> str:
     try:
         proc = subprocess.run([claude_binary(), "--version"], capture_output=True, timeout=60)

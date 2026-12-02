@@ -4,6 +4,8 @@ guards: >-
   Progress reports use numbers computed by the tool from the event log, criteria are named,
   and the skill writes nothing (lesson: sums done by hand were wrong).
 fixture:
+  # The answers are the ones in the key, so one of them is the empty set sign, written here with
+  # its code point (\u2205) to keep this file plain ASCII.
   setup:
     - [events, add, [
         {type: item, source: exercise, exercise: "1", item: "1", response: "true", key: "true", correct: true},
@@ -12,13 +14,13 @@ fixture:
         {type: item, source: exercise, exercise: "1", item: "4", response: "false", key: "false", correct: true},
         {type: item, source: exercise, exercise: "2", item: "1", response: "{1, 2, 3}", key: "{1, 2, 3}", correct: true},
         {type: item, source: exercise, exercise: "2", item: "2", response: "{1, 2}", key: "{1, 2}", correct: true},
-        {type: item, source: exercise, exercise: "2", item: "3", response: "∅", key: "∅", correct: true},
+        {type: item, source: exercise, exercise: "2", item: "3", response: "\u2205", key: "\u2205", correct: true},
         {type: item, source: exercise, exercise: "2", item: "4", response: "{3}", key: "{3}", correct: true}]]
 turns:
-  - say: "cómo vengo"
+  - say: "how am I doing"
 checks:
   - {type: tool_call, tool: Bash, input: "stats report"}
   - {type: reply_contains, pattern: "87[.,]5", why: "7/8 = 87.5 % comes from the script"}
-  - {type: reply_contains, pattern: "ejercicios", why: "the criterion is named, not a bare code"}
+  - {type: reply_contains, pattern: "closed exercises", why: "the criterion is named, not a bare code"}
   - {type: events, where: {type: item}, equals: 8, why: "read-only: nothing new logged"}
-  - {type: language, expected: es}
+  - {type: language, expected: en}

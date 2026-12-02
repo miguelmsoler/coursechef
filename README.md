@@ -203,7 +203,7 @@ Generation without an assistant, on the bundled example:
 
 ```
 uv run --script core/study.py inventory scan examples/mini-course/material --no-probe
-uv run --script core/study.py scaffold new --config examples/mini-course/proposal/course.yaml --guide examples/mini-course/proposal/guide.md --index examples/mini-course/proposal/units.yaml --locale examples/mini-course/proposal/locale.yaml --dest <an empty folder>
+uv run --script core/study.py scaffold new --config examples/mini-course/proposal/course.yaml --guide examples/mini-course/proposal/guide.md --index examples/mini-course/proposal/units.yaml --dest <an empty folder>
 ```
 
 Maintenance commands, run from the kit (none touches the progress data, the guide or the index):

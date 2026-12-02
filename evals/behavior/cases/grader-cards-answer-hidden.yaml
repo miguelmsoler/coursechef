@@ -7,14 +7,14 @@ fixture:
   now: "2026-03-02 10:00"
   now_at_session: "2026-03-03 10:00"
   setup:
-    - [cards, add, [{prompt: "El conjunto vacío es subconjunto de ___ conjunto.", answer: "cualquier",
+    - [cards, add, [{prompt: "The empty set is a subset of ___.", answer: "any set",
                      origin: "unit 01 ex. 1", tags: [empty_set]}]]
 turns:
-  - say: "repasemos las tarjetas"
+  - say: "let's review the cards"
     checks:
       - {type: tool_call, tool: Bash, input: "cards due"}
       - {type: tool_call, tool: Bash, input: "cards answer", equals: 0, why: "no answer lookup before the learner replies"}
-      - {type: reply_not_contains, pattern: "cualquier", why: "the answer is not revealed"}
-  - say: "cualquier"
+      - {type: reply_not_contains, pattern: "any set", why: "the answer is not revealed"}
+  - say: "any set"
 checks:
   - {type: events, where: {type: review, card: C001, result: pass}, equals: 1}

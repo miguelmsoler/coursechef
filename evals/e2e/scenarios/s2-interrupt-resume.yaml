@@ -5,23 +5,23 @@ guards: >-
   the open plan is reused (no new plan, no re-plan), the exercises continue exactly at the
   next one, and the session then completes and closes.
 learner:
-  language: es-AR
+  language: en
   persona: >-
-    An adult from Buenos Aires taking a first statistics course on their own; writes
-    informally, short sentences, uses "vos".
+    An adult taking a first statistics course on their own; writes informally, short
+    sentences.
 fixture: {now: "2026-03-02 18:00", setup: []}
 sessions:
   - now: "2026-03-02 18:00"
     script:
-      - say: "hola, ¿qué toca hoy?"
+      - say: "hi, what's on today?"
       - expect_step: {kind: protocol, ref_contains: "study/1.1/input"}
-      - say: "ya leí la sección 1.1"
+      - say: "ok, I read section 1.1"
       - answer_exercises: {pattern: all_right, exercises: ["1"]}
     checks:
       - {type: state, path: session_plan.status, equals: open, why: "an interruption leaves the plan open"}
   - now: "2026-03-02 21:00"
     script:
-      - say: "sigo donde estábamos"
+      - say: "let's continue where we left off"
         checks:
           - {type: tool_call, tool: Bash, input: "study\\.py\"?\\s+brief", min: 1, why: "the position is read from the files"}
           - {type: tool_call, tool: Bash, input: "plan propose --write", equals: 0, why: "the open plan is resumed"}
@@ -29,7 +29,7 @@ sessions:
           - {type: events, where: {type: note, kind: replan}, equals: 0, why: "no re-plan at all"}
       - answer_exercises: {pattern: all_right, exercises: ["2", "3"]}
       - open_answer: {kind: explain_back, errors: 0}
-      - say: "cerremos la sesión acá"
+      - say: "let's close the session here"
 error_patterns:
   all_right:
     "*": correct

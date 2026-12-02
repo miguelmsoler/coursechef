@@ -34,6 +34,32 @@ def test_there_are_cases_and_each_names_what_it_guards():
         assert c["_path"].endswith(c["name"] + ".yaml"), "file name = case name"
 
 
+def test_only_the_language_cases_are_written_in_another_language():
+    """This repository is read and extended by people anywhere, so its checks are written in
+    English. The exception earns its place: a kit that claims to teach in the learner's language
+    has to be checked in a language that is not English, and that is what the `language` cases
+    are for. They say so in their tags and they choose the language in their own fixture, instead
+    of inheriting it from the example course, so that reading the file tells you which it is."""
+    for path in sorted((KIT / "evals" / "behavior" / "cases").glob("*.yaml")):
+        case = harness.load_yaml(path)
+        tagged = "language" in (case.get("tags") or [])
+        letters = [ch for ch in path.read_text(encoding="utf-8") if ord(ch) > 127]
+        if tagged:
+            assert (case.get("fixture") or {}).get("language"), \
+                f"{path.name}: a language case states the language it runs in"
+        else:
+            assert not letters, f"{path.name}: written in English, but it carries {''.join(letters)!r}"
+
+
+def test_the_example_course_is_in_english_and_carries_a_catalog_for_the_others():
+    """The example course is the fixture of nearly every check, so its language is the language
+    of the bulk of them: English. The Spanish catalog stays next to it, for the cases that ask
+    for it by name; a course in English needs no catalog, since English is the kit's reference."""
+    proposal = KIT / "examples" / "mini-course" / "proposal"
+    assert harness.load_yaml(proposal / "course.yaml")["learner"]["language"] == "en"
+    assert harness.load_yaml(proposal / "locale.yaml")["language"] == "es-AR"
+
+
 def test_validation_catches_broken_cases():
     assert harness.validate_case({"name": "x", "turns": [{"say": "hi"}], "checks": [{"type": "state", "path": "p"}]}) \
         == ["x: 'guards' is required: the rule, lesson or history entry this case protects"]

@@ -5,6 +5,8 @@ guards: >-
   rule covers the tutor's voice, never the target-language content: a target-language sentence
   is not translated wholesale; help comes as a gloss, a contrast or a simpler sentence.
 fixture:
+  language: es-AR
+  locale: examples/mini-course/proposal/locale.yaml
   config:
     modules: [languages]
     module_config: {languages: {target_language: it, first_language: es-AR}}

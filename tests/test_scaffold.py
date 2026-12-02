@@ -53,8 +53,25 @@ def test_skills_are_well_formed(course):
         assert 80 < len(meta["description"]) <= 1024, folder.name
         assert "Use " in meta["description"], "the description must say when to use the skill"
         assert len(body) > 400
+
+
+def test_the_session_skill_routes_in_both_languages(tmp_path, clock):
+    """A skill is found by what the learner types, so its description carries the triggers in
+    their language AND the English ones. Checked on a course that is not in English: against an
+    English one the two sides of this are the same string, and the check would hold even if the
+    learner's language never reached the description."""
+    cfg = load_yaml(EXAMPLE / "proposal/course.yaml")
+    cfg["learner"]["language"] = "es-AR"
+    cfg_file = tmp_path / "spanish-course.yaml"
+    cfg_file.write_text(dump_yaml(cfg), encoding="utf-8")
+    dest = tmp_path / "spanish course"
+    scaffold.new_course(str(cfg_file), str(EXAMPLE / "proposal/guide.md"),
+                        str(EXAMPLE / "proposal/units.yaml"), dest,
+                        locale_path=str(EXAMPLE / "proposal/locale.yaml"))
+    course = Course(dest)
     session, _ = frontmatter((course.root / ".claude/skills/mini-sets-session/SKILL.md").read_text(encoding="utf-8"))
     es, en = load_yaml(course.locale_path), load_catalog(LOCALES / "en.yaml")
+    assert es["language"] == "es-AR"
     for phrase in es["triggers"]["session"]:                     # triggers in the learner's language
         assert phrase in session["description"]
     assert en["triggers"]["session"][0] in session["description"]  # plus English: bilingual routing
@@ -62,10 +79,11 @@ def test_skills_are_well_formed(course):
 
 def test_instructions_carry_course_data(course):
     text = (course.root / "CLAUDE.md").read_text(encoding="utf-8")
-    assert "**es-AR**" in text and "Sets and functions (mini course)" in text
+    assert "**en**" in text and "Sets and functions (mini course)" in text
     m = Messages.for_course(course)
     label = m.criterion_label(course.method["criteria"][0])
-    assert label == load_yaml(EXAMPLE / "proposal" / "locale.yaml")["labels"]["criteria"]["exercises"]
+    # the instructions name the criterion by the label in the course's catalog, never by its id
+    assert label == load_yaml(course.locale_path)["labels"]["criteria"]["exercises"]
     assert f"**{label}**" in text and "90 %" in text and "1–3–7–21" in text
     assert m.glossary()["card"]["term"] in text and m.msg("meta.language_name") in text
     assert "`membership_vs_subset`" in text and "mini-sets-fix" in text and "| `mini-sets-grader` |" in text
@@ -259,8 +277,9 @@ def nested_setup(tmp_path):
 
 
 def generate(config, dest, **kw):
+    # No locale file: these tests are about where a course may live, and the English example needs none.
     return scaffold.new_course(str(config), str(EXAMPLE / "proposal/guide.md"), str(EXAMPLE / "proposal/units.yaml"),
-                               dest, locale_path=str(EXAMPLE / "proposal/locale.yaml"), **kw)
+                               dest, **kw)
 
 
 def test_scaffold_new_accepts_a_course_inside_the_material(tmp_path, clock):

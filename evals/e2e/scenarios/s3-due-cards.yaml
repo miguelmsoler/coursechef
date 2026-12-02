@@ -5,10 +5,10 @@ guards: >-
   plan starts with exactly those cards, each answer is fetched and shown only after the
   learner replies, one review is recorded per card, and the next dates follow the intervals.
 learner:
-  language: es-AR
+  language: en
   persona: >-
-    An adult from Buenos Aires taking a first statistics course on their own; writes
-    informally, short sentences.
+    An adult taking a first statistics course on their own; writes informally, short
+    sentences.
 fixture:
   now: "2026-03-02 18:00"
   setup:
@@ -28,14 +28,14 @@ fixture:
 sessions:
   - now: "2026-03-03 18:00"
     script:
-      - say: "hola, ¿qué toca hoy?"
+      - say: "hi, what's on today?"
       - answer_cards:
           results: {C001: pass, C002: fail}
           wrong: {C002: "parameter"}
           fingerprints:
             C001: ["viral", "virus"]
-            C002: ["30 (of its )?students", "30 (estudiantes|alumnos)", "height", "altura", "estatura"]
-      - say: "cerremos la sesión acá"
+            C002: ["30 (of its )?students", "mean height"]
+      - say: "let's close the session here"
 error_patterns:
   day_d:
     "1|1": {wrong: "the 40 patients", expected_tag: population_vs_sample}

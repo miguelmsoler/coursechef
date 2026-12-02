@@ -6,7 +6,9 @@ inputs and outputs, and it is the fixture used by the tests and the behavioural 
 ```
 material/              what a learner would have: notes, exercises, solutions, a subtitle file
 proposal/              what the generator produces for approval
-  course.yaml          course and learner configuration (learner language: es-AR)
+  course.yaml          course and learner configuration (learner language: en)
+  locale.yaml          a complete Spanish catalog, for the checks that cover a course in
+                       another language; a course in English needs no catalog of its own
   guide.md             the method guide (in a real course, written in the learner's language)
   units.yaml           the unit index
 extracted/             unit 01 already extracted (text, exercises without answers, key apart)

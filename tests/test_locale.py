@@ -80,6 +80,15 @@ def call(course: Course, *args, data=None, tmp=None, capsys=None):
     return code, capsys.readouterr().out
 
 
+@pytest.fixture
+def spanish_course(tmp_path, clock) -> Course:
+    """The same mini course, in Spanish: learner.language es-AR plus the example's complete es-AR
+    catalog. Every test below that takes it is a test whose subject IS the language, so what it
+    reads has to come from a course that speaks one the kit ships no catalog for; the shared
+    `course` fixture is English, the kit's reference language, and would prove nothing here."""
+    return generate(tmp_path, "es-AR", EXAMPLE / "proposal" / "locale.yaml", name="spanish")
+
+
 SENTINEL = {key: f"⟦{n:03d}⟧" for n, key in enumerate(L.KEYS)}   # no words: key names would be words
 
 
@@ -245,12 +254,13 @@ def test_07_sentinel_catalog_no_english_reaches_the_learner(tmp_path, clock, cap
     assert not found, f"English reached the learner from code: {sorted(set(found))}"
 
 
-def test_08_spanish_course_reads_in_spanish(course, capsys, tmp_path):
-    seen = scripted_session(course, capsys, tmp_path)
+def test_08_spanish_course_reads_in_spanish(spanish_course, capsys, tmp_path):
+    seen = scripted_session(spanish_course, capsys, tmp_path)
     text = "\n".join(seen)
     es = ES["messages"]
     assert f"# {es['view.journal.title']}" in text and es["result.cap"] in text and es["verdict.fail"] in text
-    unit, seg = L.Messages.for_course(course).term("unit"), L.Messages.for_course(course).term("segment")
+    m = L.Messages.for_course(spanish_course)
+    unit, seg = m.term("unit"), m.term("segment")
     assert f"{unit} 01 «Sets», {seg} 1.1" in text and unit == es_terms()["unit"]["singular"]
     found = leaks(text)
     assert not found, f"English in a Spanish course: {sorted(set(found))}"
@@ -287,13 +297,21 @@ def test_09_non_latin_and_rtl_courses(tmp_path, clock, capsys, fixture, tag):
     assert json.loads(out.strip())["text"] == note
 
 
-def test_10_weekday_comes_from_the_catalog(course, tmp_path, clock, capsys):
+def test_10_weekday_comes_from_the_catalog(spanish_course, tmp_path, clock, capsys):
     clock("2026-03-04 09:00")                         # a Wednesday
     es = ES["messages"]
-    assert as_json(call(course, "brief", capsys=capsys)[1])["weekday"] == es["weekday.2"]
-    assert as_json(call(course, "now", "--json", capsys=capsys)[1])["weekday"] == es["weekday.2"]
+    assert as_json(call(spanish_course, "brief", capsys=capsys)[1])["weekday"] == es["weekday.2"]
+    assert as_json(call(spanish_course, "now", "--json", capsys=capsys)[1])["weekday"] == es["weekday.2"]
     ja = generate(tmp_path, "ja", FIXTURES / "ja.yaml", name="ja")
     assert as_json(call(ja, "brief", capsys=capsys)[1])["weekday"] == load_yaml(FIXTURES / "ja.yaml")["messages"]["weekday.2"]
+
+
+def test_11_the_decimal_mark_comes_from_the_catalog(spanish_course):
+    """Checked on a Spanish course on purpose. English writes 87.5 the way Python writes it by
+    itself, so an English course cannot tell a number that went through the catalog from one that
+    never did; a Spanish course can, because the comma can only come from `num.decimal`."""
+    m = L.Messages.for_course(spanish_course)
+    assert m.msg("score.value", correct=7, total=8, pct=m.number(87.5)) == "7/8 = 87,5 %"
 
 
 # =========================================================================== BCP-47
@@ -372,7 +390,10 @@ def test_15_incomplete_locale_fails_listing_missing_keys(tmp_path, clock):
     assert not (tmp_path / "partial").exists()
 
 
-def test_16_set_language_changes_strings_never_the_record(course, run, capsys):
+def test_16_set_language_changes_strings_never_the_record(spanish_course, make_run, capsys):
+    # The switch has to start from a course that already speaks a language of its own, so that
+    # what changes (every string) and what does not (the record) are both visible.
+    course, run = spanish_course, make_run(spanish_course)
     run("events", "add", data=[item(1, 1, False, tags=["empty_set"])])
     run("note", "info", "free text the learner wrote")
     run("derive")
@@ -516,7 +537,7 @@ def test_21_set_language_changes_views_not_effective_state(course, run, capsys, 
 
 # =========================================================================== CLI: locale
 
-def test_locale_validate_file_and_course(tmp_path, capsys, course):
+def test_locale_validate_file_and_course(tmp_path, capsys, spanish_course):
     assert cli.main(["locale", "validate", "--file", str(FIXTURES / "ja.yaml")]) == 0
     assert "OK" in capsys.readouterr().out
     cfg = tmp_path / "ja-course.yaml"
@@ -526,14 +547,20 @@ def test_locale_validate_file_and_course(tmp_path, capsys, course):
     assert cli.main(["locale", "validate", "--file", str(FIXTURES / "ja.yaml"), "--config", str(cfg), "--json"]) == 0
     result = as_json(capsys.readouterr().out)
     assert result["ok"] and len(result["samples"]) == 4
-    # the example's complete Spanish file validates on its own: no kit catalog is involved
+    # the example's complete Spanish file validates on its own: no kit catalog is involved. The
+    # config it is checked against has to declare es-AR too, since a catalog is validated for the
+    # language of its course; the example proposal is in English, so the test writes the es-AR one.
+    es_cfg = tmp_path / "es-course.yaml"
+    raw = load_yaml(EXAMPLE / "proposal/course.yaml")
+    raw["learner"]["language"] = "es-AR"
+    es_cfg.write_text(dump_yaml(raw), encoding="utf-8")
     assert cli.main(["locale", "validate", "--file", str(EXAMPLE / "proposal/locale.yaml"),
-                     "--config", str(EXAMPLE / "proposal/course.yaml"), "--json"]) == 0
+                     "--config", str(es_cfg), "--json"]) == 0
     assert as_json(capsys.readouterr().out)["seed_catalog"] is None
     # a file with only the language says the whole catalog is missing
     empty = tmp_path / "empty.yaml"
     empty.write_text("language: es-AR\n", encoding="utf-8")
-    assert cli.main(["locale", "validate", "--file", str(empty), "--config", str(EXAMPLE / "proposal/course.yaml"),
+    assert cli.main(["locale", "validate", "--file", str(empty), "--config", str(es_cfg),
                      "--json"]) == 3
     problems = as_json(capsys.readouterr().out)["problems"]
     assert "messages.weekday.0: missing" in problems and any(p.startswith("labels.protocol.study.input: missing") for p in problems)
@@ -546,9 +573,11 @@ def test_locale_validate_file_and_course(tmp_path, capsys, course):
     en_file.write_text("language: en\n", encoding="utf-8")
     assert cli.main(["locale", "validate", "--file", str(en_file), "--config", str(en_cfg), "--json"]) == 0
     assert as_json(capsys.readouterr().out)["seed_catalog"] == "en"
-    assert cli.main(["locale", "validate", "--course", str(course.root)]) == 0
+    # against a course, both commands read that course's own catalog: a Spanish course, so what
+    # `show` prints is the Spanish string and not the English the kit would fall back to
+    assert cli.main(["locale", "validate", "--course", str(spanish_course.root)]) == 0
     capsys.readouterr()
-    assert cli.main(["locale", "show", "--key", "view.journal.title", "--course", str(course.root)]) == 0
+    assert cli.main(["locale", "show", "--key", "view.journal.title", "--course", str(spanish_course.root)]) == 0
     assert capsys.readouterr().out.strip() == ES["messages"]["view.journal.title"]
 
 

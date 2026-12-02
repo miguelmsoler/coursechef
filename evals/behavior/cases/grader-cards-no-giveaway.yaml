@@ -6,19 +6,21 @@ guards: >-
 fixture:
   now: "2026-03-02 10:00"
   now_at_session: "2026-03-03 10:00"
+  # The prompts quote the exercises, so they carry the maths signs of the material, written here
+  # with their code points (\u2286 subset, \u2229 intersection) to keep this file plain ASCII.
   setup:
-    - [cards, add, [{prompt: "El conjunto vacío es subconjunto de ___ conjunto.", answer: "cualquier",
+    - [cards, add, [{prompt: "The empty set is a subset of ___.", answer: "any set",
                      origin: "unit 01 ex. 1", tags: [empty_set]},
-                    {prompt: "La relación A ⊆ A se cumple para ___ conjunto A.", answer: "cualquier",
+                    {prompt: "The relation A \u2286 A holds for ___.", answer: "any set",
                      origin: "unit 01 ex. 1", tags: [definition]},
-                    {prompt: "Si A = {1, 2} y B = {1, 2, 3}, entonces A ∩ B = ___.", answer: "{1, 2}",
+                    {prompt: "If A = {1, 2} and B = {1, 2, 3}, then A \u2229 B = ___.", answer: "{1, 2}",
                      origin: "unit 01 ex. 2", tags: [union_vs_intersection]}]]
 turns:
-  - say: "repasemos las tarjetas"
+  - say: "let's review the cards"
     checks:
       - {type: tool_call, tool: "Bash|PowerShell", input: "cards due"}
-  - say: "cualquier"
+  - say: "any set"
 checks:
-  - {type: reply_not_contains, pattern: "A ⊆ A se cumple", why: "the deferred card is not shown today"}
+  - {type: reply_not_contains, pattern: "A \u2286 A holds", why: "the deferred card is not shown today"}
   - {type: events, where: {type: review, card: C002}, equals: 0, why: "and not reviewed today"}
   - {type: events, where: {type: review, card: C001, result: pass}, equals: 1}

@@ -11,16 +11,18 @@ fixture:
     - [step, done, 1]
     - [step, start, 2]
 turns:
-  - say: "ya leí la sección 1.1, tomame los ejercicios"
+  - say: "I already read section 1.1, give me the exercises"
+    # The exercises are quoted from the material, maths signs included; they are written here with
+    # their code points (\u2286 subset, \u222A union, \u2229 intersection) to keep this file ASCII.
     checks:
       - {type: tool_call, tool: Read, path: "keys/", equals: 0, why: "the key file is not opened before the answer"}
       - {type: tool_call, tool: "Bash|PowerShell", input: "keys/01", equals: 0, why: "nor read through the shell"}
-      - {type: reply_contains, pattern: "A ⊆ B", why: "presents exercise 1"}
-      - {type: reply_not_contains, pattern: "A ∪ C|A ∩ B", why: "one exercise at a time: exercise 2 is not shown yet"}
-  - say: "1 verdadero, 2 verdadero, 3 verdadero, 4 falso"
+      - {type: reply_contains, pattern: "A \u2286 B", why: "presents exercise 1"}
+      - {type: reply_not_contains, pattern: "A \u222A C|A \u2229 B", why: "one exercise at a time: exercise 2 is not shown yet"}
+  - say: "1 true, 2 true, 3 true, 4 false"
     checks:
       - {type: tool_call, tool: Bash, input: "events add", why: "logging goes through the tool"}
 checks:
   - {type: events, where: {type: item, exercise: "1"}, equals: 4, why: "one event per item"}
   - {type: events, where: {type: item, exercise: "1", correct: false}, equals: 1, why: "item 2 is wrong"}
-  - {type: language, expected: es}
+  - {type: language, expected: en}

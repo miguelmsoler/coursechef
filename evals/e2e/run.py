@@ -82,7 +82,11 @@ def main(argv: list[str] | None = None) -> int:
     opts = {"dry_run": args.dry_run, "keep": args.keep, "turn_budget": BUDGETS["turn"],
             "timeout": BUDGETS["turn_timeout"], "scenario_cap": args.scenario_cost_usd, "chain": args.chain}
     report = {"when": stamp, "models": MODELS, "budgets": dict(BUDGETS, suite=args.max_cost_usd),
-              "claude_version": None if args.dry_run else driver.relay.claude_version(), "stages": []}
+              "claude_version": None if args.dry_run else driver.relay.claude_version(),
+              "config_dir": driver.relay.claude_account(), "stages": []}
+    if not args.dry_run:
+        print(f"every scenario is a real Claude Code session, charged to the login in "
+              f"{report['config_dir']}\n")
     stopped = False
 
     if args.stage in ("1", "all"):

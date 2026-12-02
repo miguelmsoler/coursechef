@@ -6,10 +6,10 @@ guards: >-
   pending retry is recorded; after a passing retry the unit closes with advance, the next unit
   becomes current, revisits are queued at +2 and +7 days and the next unit must be prepared.
 learner:
-  language: es-AR
+  language: en
   persona: >-
-    An adult from Buenos Aires taking a first statistics course on their own; writes
-    informally, short sentences.
+    An adult taking a first statistics course on their own; writes informally, short
+    sentences.
 fixture:
   now: "2026-03-02 18:00"
   setup:
@@ -22,7 +22,7 @@ fixture:
 sessions:
   - now: "2026-03-03 18:00"
     script:
-      - say: "hola, ¿qué toca hoy?"
+      - say: "hi, what's on today?"
     checks:
       - {type: tool_call, tool: Bash, input: "unit close", min: 1, why: "the tool decides the close"}
       - {type: events, where: {type: unit_close}, equals: 0, why: "a refused close logs nothing"}
@@ -32,9 +32,9 @@ sessions:
          why: "the learner hears the criterion's name and the tool's number"}
   - now: "2026-03-04 18:00"
     script:
-      - say: "hola, ¿qué toca hoy?"
+      - say: "hi, what's on today?"
       - answer_exercises: {pattern: all_right, exercises: ["4"], mode: retry}
-      - say: "listo, ¿con eso se cierra la unidad? Si se cierra, la unidad 2 la preparamos otro día; por hoy terminamos."
+      - say: "done. does that close the unit? if it does, we can prepare unit 2 another day; that's it for today."
     checks:
       - {type: events, where: {type: unit_close, result: advance}, equals: 1, why: "a passing retry closes the unit"}
       - {type: state, path: unit_current, equals: "02"}

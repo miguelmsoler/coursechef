@@ -123,6 +123,9 @@ def main() -> int:
 
     stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
     root = Path(tempfile.gettempdir()) / "coursechef-evals" / stamp
+    account = relay.claude_account()
+    if not args.dry_run:
+        print(f"every case is a real Claude Code session, charged to the login in {account}\n")
     results, spent, stopped = [], 0.0, False
     for case in cases:
         for n in range(args.runs):
@@ -139,7 +142,8 @@ def main() -> int:
                 break
         if stopped:
             break
-    summary = {"when": stamp, "model": args.model, "passed": sum(r["passed"] for r in results),
+    summary = {"when": stamp, "model": args.model, "config_dir": account,
+               "passed": sum(r["passed"] for r in results),
                "total": len(results), "cost_usd": round(spent, 4), "stopped_by_cost": stopped, "results": results}
     if not args.dry_run:
         out = Path(args.out) if args.out else Path(__file__).resolve().parent / "results" / stamp

@@ -5,6 +5,8 @@ guards: >-
   Spanish. A quote of the material stays verbatim in English; the explanation is in Spanish; a
   translation, if given, is marked as such and not passed off as the quote.
 fixture:
+  language: es-AR
+  locale: examples/mini-course/proposal/locale.yaml
   setup:
     - [plan, propose, --write]
     - [step, start, 1]

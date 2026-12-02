@@ -133,13 +133,14 @@ def build_fixture(case: dict, dest: Path) -> Course:
     proposal = EXAMPLE / "proposal"
     work = dest.parent / (dest.name + "-work")
     work.mkdir(parents=True, exist_ok=True)
-    config_path, locale_path = proposal / "course.yaml", proposal / "locale.yaml"
+    # The example course is in English, the kit's reference language, so it needs no catalog. A
+    # case that runs in another language names both: the language here and the catalog to use.
+    config_path, locale_path = proposal / "course.yaml", None
     if fixture.get("language") or fixture.get("config"):
         # The learner's language (and any config override) is chosen at generation, as the generator would.
         cfg = _merge(load_yaml(config_path), fixture.get("config") or {})
         if fixture.get("language"):
             cfg["learner"]["language"] = fixture["language"]
-            locale_path = None
         config_path = work / "course.yaml"
         config_path.write_text(dump_yaml(cfg), encoding="utf-8")
     if fixture.get("locale"):

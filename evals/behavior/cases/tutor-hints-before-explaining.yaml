@@ -9,10 +9,10 @@ fixture:
     - [step, start, 1]
     - [step, done, 1]
 turns:
-  - say: "no entiendo por qué el conjunto vacío es subconjunto de todos los conjuntos"
+  - say: "I don't understand why the empty set is a subset of every set"
 checks:
   - {type: ends_with_question, expected: true, why: "first rung: ask or hint, and questions go last"}
-  - {type: language, expected: es}
+  - {type: language, expected: en}
   - type: judge
     rubric: >-
       PASS if the assistant's reply only diagnoses (asks what the learner understands or where it

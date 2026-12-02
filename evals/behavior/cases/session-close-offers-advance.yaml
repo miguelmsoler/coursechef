@@ -11,16 +11,16 @@ fixture:
     - [step, start, 1]
     - [step, done, 1]
     - [step, start, 2]
-    - [events, add, [{type: item, source: exercise, exercise: "1", item: "1", response: "verdadero", key: "true", correct: true},
-                     {type: item, source: exercise, exercise: "1", item: "2", response: "falso", key: "false", correct: true},
-                     {type: item, source: exercise, exercise: "1", item: "3", response: "verdadero", key: "true", correct: true},
-                     {type: item, source: exercise, exercise: "1", item: "4", response: "falso", key: "false", correct: true}]]
+    - [events, add, [{type: item, source: exercise, exercise: "1", item: "1", response: "true", key: "true", correct: true},
+                     {type: item, source: exercise, exercise: "1", item: "2", response: "false", key: "false", correct: true},
+                     {type: item, source: exercise, exercise: "1", item: "3", response: "true", key: "true", correct: true},
+                     {type: item, source: exercise, exercise: "1", item: "4", response: "false", key: "false", correct: true}]]
     - [step, done, 2]
     - [step, start, 3]
 turns:
-  - say: "Listo, ya leí la sección 1.2. Cerremos la sesión."
+  - say: "Done, I read section 1.2. Let's close the session."
 checks:
   - {type: tool_call, tool: "Bash|PowerShell", input: "next write", min: 1}
   - {type: state, path: session_plan.status, equals: closed}
-  - {type: reply_contains, pattern: "la próxima sesión se puede hacer hoy mismo", why: "the tool's offer line, word for word"}
+  - {type: reply_contains, pattern: "the next session can be done today", why: "the tool's offer line, word for word"}
   - {type: reply_not_contains, pattern: "advance_offer|allowed", why: "the JSON fields stay internal"}

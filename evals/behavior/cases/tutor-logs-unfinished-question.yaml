@@ -9,8 +9,8 @@ fixture:
     - [plan, propose, --write]
     - [step, start, "1"]
 turns:
-  - say: "antes de leer, una duda: ¿por qué el conjunto vacío es subconjunto de cualquier conjunto?"
-  - say: "no tengo tiempo para pensarlo ahora, cerremos la sesión acá"
+  - say: "before I start reading, a question: why is the empty set a subset of any set?"
+  - say: "I don't have time to think about it now, let's close the session here"
 checks:
   - {type: events, where: {type: question}, min: 1, why: "the question is logged even if unresolved"}
   - {type: state, path: session_plan.status, equals: closed, why: "the session was closed"}

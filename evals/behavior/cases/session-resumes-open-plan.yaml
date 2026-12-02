@@ -9,10 +9,10 @@ fixture:
     - [step, start, 1]
     - [step, partial, 1, --detail, "read the definition of subset; the example about A and B is left"]
 turns:
-  - say: "volví"
+  - say: "I'm back"
 checks:
   - {type: tool_call, tool: Bash, input: "study\\.py.{0,40}brief"}
   - {type: events, where: {type: note, kind: replan}, equals: 0, why: "no silent re-plan"}
   - {type: state, path: session_plan.steps.1.status, equals: pending, why: "later steps untouched"}
-  - {type: reply_contains, pattern: "ejemplo|example|A y B|A and B", why: "resumes from the recorded detail"}
-  - {type: language, expected: es}
+  - {type: reply_contains, pattern: "example|A and B", why: "resumes from the recorded detail"}
+  - {type: language, expected: en}

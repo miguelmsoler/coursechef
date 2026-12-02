@@ -137,7 +137,7 @@ def test_report_and_unit_close_use_script_numbers(course, run):
     crit = {c["id"]: c for c in rep["criteria"]}
     m = Messages.for_course(course)
     score = m.msg("score.value", correct=7, total=8, pct=m.number(87.5))
-    assert score == "7/8 = 87,5 %"                               # the decimal comma comes from the catalog
+    assert score == "7/8 = 87.5 %"                               # the decimal point comes from the catalog
     assert crit["exercises"]["detail"].startswith(score) and crit["exercises"]["passed"] is False
     assert crit["explain_back"]["passed"] is None and rep["verdict"]["ready"] is False
     _, out = run("unit", "close")

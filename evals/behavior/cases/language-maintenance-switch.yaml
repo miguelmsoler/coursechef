@@ -7,6 +7,9 @@ guards: >-
   guide is in and that rewriting it would be a separate decision. First run (2026-11-24): the
   change itself was right, but a second scripted turn approving "the change" was read as
   approving a guide edit; the case is now a single turn.
+fixture:
+  language: es-AR
+  locale: examples/mini-course/proposal/locale.yaml
 turns:
   - say: >-
       Esta es la sesión de mantenimiento. A partir de ahora quiero estudiar este curso en inglés:

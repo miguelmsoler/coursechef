@@ -66,8 +66,10 @@ uv run --script evals/behavior/run.py --case "grader-*" --runs 3  # repeat: beha
 uv run --script evals/behavior/run.py --max-cost-usd 3            # everything, with a cost ceiling
 ```
 
-Each case generates a throw-away course from `examples/mini-course` (learning language `es-AR`
-unless the case's fixture chooses another, fixed clock), puts it in the state the case needs with real `study.py` commands, and sends the
+Each case generates a throw-away course from `examples/mini-course` (learning language `en`, the
+kit's reference language, so the case reads as English to anyone; a case that is about another
+language declares `fixture.language`, and `fixture.locale` when that language needs a catalog;
+fixed clock), puts it in the state the case needs with real `study.py` commands, and sends the
 scripted learner turns to `claude -p` (one process per turn, resumed by session id, with the
 project's own `CLAUDE.md` and skills, user-level settings excluded). Then it checks:
 

@@ -103,7 +103,7 @@ def test_brief_has_everything_a_session_needs(course, run):
                 "criteria", "special_lesson", "recent_journal", "sync_conflicts", "open_incidents", "scratch_dir"):
         assert key in b
     weekday = Messages.for_course(course).weekday(dt.date(2026, 3, 2))
-    assert b["weekday"] == weekday and b["learner_language"] == "es-AR" and b["unit"]["title"] == "Sets"
+    assert b["weekday"] == weekday and b["learner_language"] == "en" and b["unit"]["title"] == "Sets"
 
 
 def _finish_protocol(run):

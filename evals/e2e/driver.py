@@ -105,20 +105,27 @@ def _quiet(argv: list[str]) -> str:
     return out
 
 
-def build_fixture(fixture: dict, dest: Path, work: Path, data: dict, patterns: dict) -> Course:
+def build_fixture(fixture: dict, dest: Path, work: Path, data: dict, patterns: dict,
+                  language: str | None = None) -> Course:
     """Scaffold the frozen proposal with the current kit, copy the extraction, mark the unit
-    extracted, then apply the scenario's setup (all through the course's commands)."""
+    extracted, then apply the scenario's setup (all through the course's commands).
+
+    The scenario's `learner.language` is chosen at generation, as the generator would: the kit
+    ships only the English catalog, so an English course needs no `--locale`; any other language
+    is generated with the catalog frozen beside the proposal."""
     base = data["base"]
     os.environ["STUDY_NOW"] = fixture.get("now", "2026-03-02 18:00")
     os.environ["COURSECHEF_TMP"] = str(work)
     work.mkdir(parents=True, exist_ok=True)
     cfg = load_yaml(base / "proposal" / "course.yaml")
     cfg["course"]["material_root"] = str((KIT / data["meta"]["material"]).resolve())
+    cfg["learner"]["language"] = language or cfg["learner"]["language"]
     config_path = work / "course.yaml"
     config_path.write_text(dump_yaml(cfg), encoding="utf-8")
     proposal = base / "proposal"
+    locale = None if cfg["learner"]["language"].split("-")[0] == "en" else proposal / "locale.yaml"
     scaffold.new_course(str(config_path), str(proposal / "guide.md"), str(proposal / "units.yaml"), dest,
-                        locale_path=str(proposal / "locale.yaml"))
+                        locale_path=str(locale) if locale else None)
     shutil.copytree(base / "extracted", dest, dirs_exist_ok=True)
     unit = data["unit"]
     ceiling = "[" + ", ".join(data["meta"]["ceiling"]) + "]"
@@ -190,6 +197,12 @@ def load_scenarios(folder: Path = SCENARIOS) -> list[dict]:
     return out
 
 
+def _fixture_locale_language(data: dict) -> str:
+    """Primary subtag of the catalog frozen beside the fixture proposal (the one non-English
+    language a scenario can be generated in)."""
+    return str((load_yaml(data["base"] / "proposal" / "locale.yaml") or {}).get("language", "")).split("-")[0]
+
+
 def validate_scenario(sc: dict, data: dict | None = None) -> list[str]:
     data = data or load_fixture_data()
     name = sc.get("name", "?")
@@ -202,6 +215,9 @@ def validate_scenario(sc: dict, data: dict | None = None) -> list[str]:
         problems.append(f"{name}: learner.language and learner.persona are required")
     elif not (PHRASING / f"{sc['learner']['language'].split('-')[0]}.yaml").is_file():
         problems.append(f"{name}: no phrasing file for {sc['learner']['language']}")
+    elif sc["learner"]["language"].split("-")[0] not in ("en", _fixture_locale_language(data)):
+        problems.append(f"{name}: the course can only be generated in English or in the language of the "
+                        f"catalog frozen with the fixture proposal, not {sc['learner']['language']}")
     tags = data["config"]["method"]["error_tags"]
     patterns = sc.get("error_patterns") or {}
     for pname, pattern in patterns.items():
@@ -461,7 +477,8 @@ class Run:
         dest = self.root / RUN_DIR_NAME
         self.work = self.root / "work"
         patterns = sc.get("error_patterns") or {}
-        self.course = build_fixture(sc.get("fixture") or {}, dest, self.work, self.data, patterns)
+        self.course = build_fixture(sc.get("fixture") or {}, dest, self.work, self.data, patterns,
+                                    (sc.get("learner") or {}).get("language"))
         self.baseline_hashes = checks.tree_hash(self.course.root, checks.PROTECTED_HASHED +
                                                 ("keys", f"sources/units/{self.data['unit']}"))
         self.baseline_last_id = self.last_id()

@@ -8,7 +8,7 @@ course:
   segment_term: {singular: section, plural: sections}
 learner:
   name: the learner
-  language: es-AR
+  language: en
   background: comfortable with school arithmetic; no formal mathematics
   constraints: studies alone, irregular schedule, 30-40 minutes per session
 modules: []

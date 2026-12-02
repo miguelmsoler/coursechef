@@ -27,34 +27,47 @@ def clock(monkeypatch):
 def course(tmp_path, clock):
     """The mini course, freshly generated, with unit 01 extracted."""
     dest = tmp_path / "course dir with spaces ñ"
+    # No catalog: the example course is in English, the kit's reference language. A test that
+    # needs a course in another language generates its own with the catalog it wants.
     scaffold.new_course(str(EXAMPLE / "proposal" / "course.yaml"), str(EXAMPLE / "proposal" / "guide.md"),
-                        str(EXAMPLE / "proposal" / "units.yaml"), dest,
-                        locale_path=str(EXAMPLE / "proposal" / "locale.yaml"))
+                        str(EXAMPLE / "proposal" / "units.yaml"), dest)
     return Course(dest)
 
 
 @pytest.fixture
-def run(course, capsys, tmp_path):
-    """Run a CLI command in-process against the course: run('state', 'show') -> (code, stdout)."""
-    def call(*args, data=None, expect=0):
-        argv = [str(a) for a in args]
-        if data is not None:
-            f = tmp_path / f"input-{len(list(tmp_path.glob('input-*')))}.json"
-            f.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
-            argv += ["--from", str(f)]
-        argv += ["--course", str(course.root)]
-        capsys.readouterr()
-        try:
-            code = cli.main(argv)
-        except cli.StudyError as e:
-            code, err = e.code, str(e)
+def make_run(capsys, tmp_path):
+    """Build a CLI runner bound to a course: make_run(course)('state', 'show').
+
+    The runner cannot be tied to the shared course, because a test whose subject is the learner's
+    language generates a course that speaks that language and has to drive that one instead.
+    """
+    def make(course):
+        def call(*args, data=None, expect=0):
+            argv = [str(a) for a in args]
+            if data is not None:
+                f = tmp_path / f"input-{len(list(tmp_path.glob('input-*')))}.json"
+                f.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+                argv += ["--from", str(f)]
+            argv += ["--course", str(course.root)]
+            capsys.readouterr()
+            try:
+                code = cli.main(argv)
+            except cli.StudyError as e:
+                code, err = e.code, str(e)
+                out = capsys.readouterr().out
+                assert expect == code, f"{argv}: expected exit {expect}, got {code}: {err}"
+                return code, err
             out = capsys.readouterr().out
-            assert expect == code, f"{argv}: expected exit {expect}, got {code}: {err}"
-            return code, err
-        out = capsys.readouterr().out
-        assert code == expect, f"{argv}: expected exit {expect}, got {code}: {out}"
-        return code, out
-    return call
+            assert code == expect, f"{argv}: expected exit {expect}, got {code}: {out}"
+            return code, out
+        return call
+    return make
+
+
+@pytest.fixture
+def run(course, make_run):
+    """Run a CLI command in-process against the course: run('state', 'show') -> (code, stdout)."""
+    return make_run(course)
 
 
 def as_json(text):

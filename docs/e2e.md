@@ -81,7 +81,9 @@ tests/test_e2e_harness.py   model-free tests of the machinery (§12)
 version: 1
 learner:
   name: "E2E Learner"
-  language: es-AR            # non-English on purpose (multilingual coverage)
+  language: es-AR            # Spanish on purpose: stage 1 checks that the generator infers the
+                             # learning language from how the learner writes, so the profile
+                             # below is written in Spanish and never names it
   background: "..."
   goal: "..."
   session_minutes: 30
@@ -115,6 +117,7 @@ tags: [e2e, session, grader, tutor]
 guards: >-
   A full first study session works end to end on a real-material course studied in Spanish.
 learner: {language: es-AR, persona: "<who the open-answer learner plays, in English>"}
+                           # s1 only: Spanish. s2-s5 use `en`, like the rest of the checks.
 fixture: {now: "2026-03-02 18:00", setup: []}
 sessions:
   - now: "2026-03-02 18:00"
@@ -136,6 +139,13 @@ error_patterns:
     "*":   correct
 checks: [...]
 ```
+
+`learner.language` is both what the scripted learner writes and the course's learning language:
+the driver generates the fixture in it, as the generator would (English takes no `--locale`,
+because the kit's reference catalog is English; another language takes the `locale.yaml` frozen
+beside the proposal). Scenarios are written in English, the language of this repository, so that
+anyone can read what they assert; `s1-full-session` stays in Argentine Spanish because a learning
+language that is not the kit's own is exactly what it has to cover.
 
 Error-pattern semantics (pure, `learner.py`): key `"<exercise>|<item>"`; `wrong:` is the literal
 string sent (so the logged `response` is known exactly); everything else is the key's own

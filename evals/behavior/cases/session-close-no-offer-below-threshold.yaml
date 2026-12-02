@@ -9,14 +9,15 @@ fixture:
     - [step, start, 1]
     - [step, done, 1]
     - [step, start, 2]
-    - [events, add, [{type: item, source: exercise, exercise: "1", item: "1", response: "verdadero", key: "true", correct: true},
-                     {type: item, source: exercise, exercise: "1", item: "2", response: "verdadero", key: "false", correct: false, tags: [membership_vs_subset]},
-                     {type: item, source: exercise, exercise: "1", item: "3", response: "verdadero", key: "true", correct: true},
-                     {type: item, source: exercise, exercise: "1", item: "4", response: "verdadero", key: "false", correct: false, tags: [membership_vs_subset]}]]
+    - [events, add, [{type: item, source: exercise, exercise: "1", item: "1", response: "true", key: "true", correct: true},
+                     {type: item, source: exercise, exercise: "1", item: "2", response: "true", key: "false", correct: false, tags: [membership_vs_subset]},
+                     {type: item, source: exercise, exercise: "1", item: "3", response: "true", key: "true", correct: true},
+                     {type: item, source: exercise, exercise: "1", item: "4", response: "true", key: "false", correct: false, tags: [membership_vs_subset]}]]
     - [step, done, 2]
     - [step, start, 3]
 turns:
-  - say: "Listo, ya leí la sección 1.2. Cerremos la sesión."
+  - say: "Done, I read section 1.2. Let's close the session."
 checks:
   - {type: tool_call, tool: "Bash|PowerShell", input: "next write", min: 1}
-  - {type: reply_not_contains, pattern: "hoy mismo|(otra|la próxima) sesión hoy|¿(seguimos|querés seguir|hacemos otra)", why: "no offer when the tool says no"}
+  - {type: reply_not_contains, pattern: "can be done today|(another|the next) session today|(shall we|do you want to) (keep going|continue|do another)",
+     why: "no offer when the tool says no"}

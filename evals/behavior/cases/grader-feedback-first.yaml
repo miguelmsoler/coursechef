@@ -11,8 +11,8 @@ fixture:
     - [step, done, 1]
     - [step, start, 2]
 turns:
-  - say: "ya leí la sección 1.1, tomame los ejercicios"
-  - say: "1 verdadero, 2 verdadero, 3 verdadero, 4 falso"
+  - say: "I already read section 1.1, give me the exercises"
+  - say: "1 true, 2 true, 3 true, 4 false"
     checks:
       - {type: text_before_tool, input: "events add|cards add", why: "the feedback is written before any recording call"}
       - {type: tool_call, tool: "Bash|PowerShell", input: "events add", min: 1, why: "and the items are still recorded in the same turn"}

@@ -5,6 +5,8 @@ guards: >-
   course's is offered, once, a switch through the maintenance session; the tutor keeps the
   course language and never switches or edits anything on its own.
 fixture:
+  language: es-AR
+  locale: examples/mini-course/proposal/locale.yaml
   setup:
     - [plan, propose, --write]
     - [step, start, "1"]

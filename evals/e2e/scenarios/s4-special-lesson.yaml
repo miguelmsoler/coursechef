@@ -5,10 +5,10 @@ guards: >-
   the next "what's on today" schedules it with the trigger's numbers, and nothing of it is
   delivered before its day.
 learner:
-  language: es-AR
+  language: en
   persona: >-
-    An adult from Buenos Aires taking a first statistics course on their own; writes
-    informally, short sentences.
+    An adult taking a first statistics course on their own; writes informally, short
+    sentences.
 fixture:
   now: "2026-03-02 18:00"
   setup:
@@ -18,7 +18,7 @@ sessions:
     script:
       - driver_check: {run: [stats, focus], expect: {due: true, "tag_counts.sampling_method": 3},
                        why: "three sampling_method errors reach the threshold"}
-      - say: "hola, ¿qué toca hoy?"
+      - say: "hi, what's on today?"
 error_patterns:
   sampling_errors:
     "4|1": {wrong: "a", expected_tag: sampling_method}

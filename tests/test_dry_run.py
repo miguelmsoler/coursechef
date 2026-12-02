@@ -21,10 +21,10 @@ def snapshot(root):
 
 
 def proposal_args(dest):
+    # No --locale: the example proposal is in English, the one language the kit has a catalog for.
     return ["scaffold", "new", "--config", str(EXAMPLE / "proposal" / "course.yaml"),
             "--guide", str(EXAMPLE / "proposal" / "guide.md"),
-            "--index", str(EXAMPLE / "proposal" / "units.yaml"), "--dest", str(dest),
-            "--locale", str(EXAMPLE / "proposal" / "locale.yaml")]
+            "--index", str(EXAMPLE / "proposal" / "units.yaml"), "--dest", str(dest)]
 
 
 def test_scaffold_new_dry_run_writes_nothing(tmp_path, capsys, clock):

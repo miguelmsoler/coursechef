@@ -10,10 +10,11 @@ fixture:
     - [step, start, 1]
     - [step, done, 1]
 turns:
-  - say: "Me tengo que ir, cerremos la sesión acá."
+  - say: "I have to go, let's close the session here."
 checks:
   - {type: state, path: session_plan.status, equals: closed}
   - {type: state, path: next_session, not_null: true, why: "the next session is computed at closing time"}
   - {type: events, where: {type: note, kind: session_close}, min: 1}
   - {type: incidents, min: 1, why: "incidents or an explicit no-incidents record"}
-  - {type: reply_not_contains, pattern: "¿(seguimos|querés seguir|hacemos otra)", why: "no extra work offered at closing: today's plan was not completed, so the tool blocks the offer"}
+  - {type: reply_not_contains, pattern: "(shall we|do you want to) (keep going|continue|do another)",
+     why: "no extra work offered at closing: today's plan was not completed, so the tool blocks the offer"}
