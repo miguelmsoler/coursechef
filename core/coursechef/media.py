@@ -66,6 +66,7 @@ import mimetypes
 import re
 import secrets
 import shutil
+import signal
 import subprocess
 import tempfile
 import threading
@@ -562,7 +563,7 @@ class MediaServer:
     # -- life
     def serve(self) -> None:
         _write_json(self.folder / SERVER_FILE, {"port": self.port, "token": self.token, "pid": os.getpid(),
-                                                "url": self.url()})
+                                                "url": self.url(), "build": _build()})
 
         def watchdog():
             while True:
@@ -592,16 +593,51 @@ def _request(url: str, data: dict | None = None, timeout: float = 2.0):
         return json.loads(r.read().decode("utf-8") or "{}")
 
 
+_BUILD: str | None = None
+
+
+def _build() -> str:
+    """A fingerprint of this file. A server lives on between commands, and it holds its own copy
+    of the page, so one started by an earlier kit keeps serving that kit's player for hours after
+    the kit was fixed: the reader sees yesterday's player and reports the old defect again. The
+    fingerprint is what tells one build from another."""
+    global _BUILD
+    if _BUILD is None:
+        try:
+            _BUILD = format(zlib.crc32(Path(__file__).resolve().read_bytes()), "08x")
+        except OSError:
+            _BUILD = "unknown"
+    return _BUILD
+
+
+def _stop_server(folder: Path, info: dict) -> None:
+    """Stop that server and forget it. Its page is left open on a dead address; the caller opens
+    the new one in a new tab, which is the visible sign that the player was replaced."""
+    pid = info.get("pid")
+    if isinstance(pid, int) and pid != os.getpid():
+        try:
+            os.kill(pid, signal.SIGTERM)
+        except (OSError, ValueError, TypeError):
+            pass
+    try:
+        (Path(folder) / SERVER_FILE).unlink()
+    except OSError:
+        pass
+
+
 def running_server(folder: Path) -> dict | None:
-    """The server of this scratch folder, if it answers."""
+    """The server of this scratch folder, if it answers and it is this build of the kit."""
     info = _read_json(Path(folder) / SERVER_FILE)
     if not info or not info.get("url"):
         return None
     try:
         info["ping"] = _request(info["url"] + "ping", timeout=1.0)
-        return info
     except Exception:
         return None
+    if info.get("build") != _build():
+        _stop_server(folder, info)      # another build: it would go on serving that build's page
+        return None
+    return info
 
 
 def start_server(folder: Path, wait_s: float = 5.0) -> dict | None:

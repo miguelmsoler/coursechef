@@ -224,6 +224,20 @@ def test_server_serves_the_page_and_ranges_and_records_events(server, tmp_path):
     assert media.running_server(tmp_path / "scratch")["ping"]["version"] == 2
 
 
+def test_a_server_of_another_build_is_not_reused(server, tmp_path):
+    """A server outlives the command that started it. When the kit's player is fixed while one is
+    still running, the running one goes on serving the page it was born with, and the reader sees
+    the defect that was already corrected. It is dropped instead, and a fresh one takes over."""
+    folder = tmp_path / "scratch"
+    discoverable(folder)                                       # this build: reused
+    info = json.loads((folder / media.SERVER_FILE).read_text(encoding="utf-8"))
+    assert info["build"] == media._build()
+    info["build"] = "0ldbui1d"                                 # as an earlier kit would have left it
+    (folder / media.SERVER_FILE).write_text(json.dumps(info), encoding="utf-8")
+    assert media.running_server(folder) is None
+    assert not (folder / media.SERVER_FILE).exists()
+
+
 def test_server_stops_when_idle(tmp_path):
     srv = media.MediaServer(tmp_path / "s", idle_stop_s=0.3)
     thread = threading.Thread(target=srv.serve, daemon=True)
