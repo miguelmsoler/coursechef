@@ -124,6 +124,12 @@ def render_hooks(root: Path) -> list[str]:
             entry["hooks"] = [{"type": "command", "command": hook_command(ours), "timeout": 60,
                                "shell": "bash"}]
             hooks[event] = entries + [entry]
+    # The learner answers cards and exercises by typing in the chat, and the assistant's prompt
+    # suggestion completes from what that same person typed before: on the second review of a
+    # card it offers them their own earlier answer, which they accept with one key. The card is
+    # given away and recorded as a clean hit, so the deck learns the opposite of the truth and
+    # nothing in the data shows it. Off in the course's own folder; nobody's machine is touched.
+    settings["promptSuggestionEnabled"] = False
     _write(path, json.dumps(settings, ensure_ascii=False, indent=2))
     written.append(".claude/settings.json")
     return written

@@ -9,6 +9,7 @@ Renders, into a generated course:
 | `.claude/skills/<id>-<role>/SKILL.md` for skills a module adds | `modules/<m>/claude/skills/<role>/SKILL.md` |
 | `.claude/prompts/<id>-fix.md` | `templates/prompts/fix.md` |
 | `.claude/hooks/feedback_first.py` and its entries in `.claude/settings.json` (other settings in that file are kept) | `templates/hooks/feedback_first.py`, registered by `adapter.HOOKS` |
+| `promptSuggestionEnabled: false` in `.claude/settings.json` | `adapter.render_hooks`: the suggestion completes from what the learner typed before, so on a card's second review it offers them their own earlier answer |
 
 The hook enforces "feedback first, then the record": once a key is read in a turn (`unit key`,
 `cards answer`), the first writes or recording calls before any reply text are blocked, with the

@@ -114,6 +114,20 @@ def test_a_course_registers_the_guard_and_keeps_other_settings(course):
     assert len(again["hooks"]["PreToolUse"]) == 1
 
 
+def test_a_course_turns_off_the_prompt_suggestion_that_would_give_a_card_away(course):
+    """The suggestion completes from what this person typed before, so on the second review of a
+    card it offers them their own earlier answer and one key accepts it. The hit is recorded as
+    clean, so the deck draws the opposite conclusion and nothing in the data shows it happened.
+    It is turned off in the course's own folder, never in a machine-wide configuration."""
+    sys.path.insert(0, str(KIT / "adapters" / "claude"))
+    import adapter
+    settings = json.loads((course.root / ".claude" / "settings.json").read_text(encoding="utf-8"))
+    assert settings["promptSuggestionEnabled"] is False
+    adapter.render_hooks(course.root)       # and it survives a re-render
+    again = json.loads((course.root / ".claude" / "settings.json").read_text(encoding="utf-8"))
+    assert again["promptSuggestionEnabled"] is False
+
+
 def test_the_entry_keeps_the_two_fields_that_stop_a_silent_guard(course):
     """Both fields on the hook entry exist so that a guard which cannot run is not a quiet one, and
     both are the kind of thing a later edit drops without noticing: a cancelled hook never reaches
